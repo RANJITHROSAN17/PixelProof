@@ -35,22 +35,44 @@
   });
   $("#closeSidebar").addEventListener("click", closeSidebar);
   scrim.addEventListener("click", closeSidebar);
-  $$(".nav-item").forEach((item) => item.addEventListener("click", (event) => {
-    event.preventDefault();
-    const section = item.dataset.nav;
-    if (section !== "Reviews") toast(`${section} is demo data — run a live review for real numbers`);
+  // ── View switching (sidebar nav → app views) ─────────────────────
+  const APP_VIEWS = ["Overview", "Repositories", "Metrics", "Guardrails", "Integrations"];
+  function showView(section) {
+    const reviewPanel = document.getElementById("reviews");
+    const isView = APP_VIEWS.includes(section);
+    if (reviewPanel) reviewPanel.hidden = isView;
+    $$(".app-view").forEach((view) => {
+      view.hidden = !(isView && view.id === `view-${section.toLowerCase()}`);
+    });
     $$(".nav-item").forEach((link) => {
-      const active = link === item;
+      const active = (link.dataset.nav || "") === section;
       link.classList.toggle("active", active);
       active ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
     });
-    window.setTimeout(() => {
-      if (section !== "Reviews") {
-        $$(".nav-item").forEach((link) => link.classList.toggle("active", link.dataset.nav === "Reviews"));
-      }
-    }, 900);
+    const crumbLast = $(".breadcrumbs span");
+    if (crumbLast) crumbLast.textContent = section === "Reviews" ? "PR #482" : section;
+    if (window.__proofViews) window.__proofViews.onShow(section);
+    try {
+      history.replaceState(null, "", section === "Reviews" ? "#reviews" : `#${section.toLowerCase()}`);
+    } catch (_) { /* file:// etc. */ }
     if (window.innerWidth <= 960) closeSidebar();
+  }
+  window.__proofShowView = showView;
+  $$(".nav-item").forEach((item) => item.addEventListener("click", (event) => {
+    event.preventDefault();
+    showView(item.dataset.nav);
   }));
+  // breadcrumbs mirror the same routing
+  $$(".breadcrumbs a").forEach((crumb) => crumb.addEventListener("click", (event) => {
+    const target = (crumb.getAttribute("href") || "").replace("#", "");
+    event.preventDefault();
+    if (target === "repositories") showView("Repositories");
+    else showView("Reviews");
+  }));
+  // initial route from hash
+  const initialHash = location.hash.replace("#", "").toLowerCase();
+  const hashView = { overview: "Overview", repositories: "Repositories", metrics: "Metrics", guardrails: "Guardrails", integrations: "Integrations" }[initialHash];
+  if (hashView) showView(hashView);
 
   // Review tabs
   const tabButtons = $$('[role="tab"][data-tab]');
@@ -163,40 +185,29 @@
   const savedDecisionButton = $(`[data-decision="${savedDecision}"]`);
   if (savedDecisionButton) savedDecisionButton.click();
 
-  $("#postReview").addEventListener("click", (event) => {
-    const button = event.currentTarget;
-    const original = button.innerHTML;
-    button.disabled = true;
-    button.innerHTML = `<svg class="is-spinning"><use href="#i-refresh"/></svg>Posting to GitHub…`;
-    window.setTimeout(() => {
-      button.innerHTML = `<svg><use href="#i-check"/></svg>Review posted`;
-      store.set("pixelproof.review.482.posted", {
-        decision: currentDecision,
-        note: $("#reviewNote").value,
-        postedAt: new Date().toISOString()
-      });
-      toast(`${currentDecision === "request" ? "Changes requested" : currentDecision === "approve" ? "Pull request approved" : "Comment posted"} on GitHub`);
-      window.setTimeout(() => { button.innerHTML = original; button.disabled = false; }, 1800);
-    }, 1000);
+  $("#postReview").addEventListener("click", () => {
+    // Honest behavior: the workspace PR (#482 acme-web) is demo data and has no
+    // real repo behind it — never fake a GitHub post. Route to the live path.
+    const liveApi = window.__proofLive;
+    if (liveApi && liveApi.hasLiveReview && liveApi.hasLiveReview()) {
+      toast("Demo PR — post your decision from the live review's result panel");
+    } else if (liveApi && liveApi.isConnected && liveApi.isConnected()) {
+      toast("Demo workspace — run a live review first, then post the real decision");
+    } else {
+      toast("Demo PR — connect GitHub and run a live review to post a real decision");
+    }
   });
 
-  // Re-run flow
+  // Re-run flow — routes into the REAL pipeline (Live Mode). No fake runs.
   const rerunButton = $("#rerunBtn");
   function rerunReview() {
-    if (rerunButton.disabled) return;
-    rerunButton.disabled = true;
-    rerunButton.querySelector("svg").classList.add("is-spinning");
-    rerunButton.querySelector("span").textContent = "Reviewing…";
-    toast("New evidence run started");
-    window.setTimeout(() => {
-      rerunButton.querySelector("svg").classList.remove("is-spinning");
-      rerunButton.querySelector("span").textContent = "Review complete";
-      toast("Review complete · same blocking issue confirmed");
-      window.setTimeout(() => {
-        rerunButton.querySelector("span").textContent = "Re-run review";
-        rerunButton.disabled = false;
-      }, 1800);
-    }, 2300);
+    if (window.__proofLive && window.__proofLive.startFromUrl) {
+      // startFromUrl opens the review modal, connects first if needed,
+      // dispatches the workflow and streams the live run.
+      window.__proofLive.startFromUrl();
+    } else {
+      toast("Live Mode failed to load — refresh the page");
+    }
   }
   rerunButton.addEventListener("click", rerunReview);
 
@@ -228,8 +239,8 @@
     closeCommand();
     if (command === "new") openReviewModal();
     else if (command === "rerun") rerunReview();
-    else if (command === "evidence") { openTab("review", true); window.setTimeout(() => $(".visual-card").scrollIntoView({ behavior: "smooth", block: "center" }), 250); }
-    else if (command === "toast") toast("Opening storefront / PR #91");
+    else if (command === "evidence") { showView("Reviews"); openTab("review", true); window.setTimeout(() => $(".visual-card").scrollIntoView({ behavior: "smooth", block: "center" }), 250); }
+    else if (command === "toast") toast("storefront PR #91 is demo history — run a live review for real results");
     else toast("Review #482 is already open");
   }));
 

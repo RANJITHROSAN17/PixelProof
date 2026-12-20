@@ -105,21 +105,25 @@
 
   async function syncConnectUi() {
     if (!connectBtn) return;
-    if (!token.get()) {
-      state.user = null;
-      connectBtn.classList.remove("connected");
-      connectBtn.innerHTML = `<i></i><span>Connect GitHub</span>`;
-      return;
-    }
     try {
-      const user = await gh("GET", "/user");
-      state.user = user;
-      connectBtn.classList.add("connected");
-      connectBtn.innerHTML = `<i></i><span>@${esc(user.login)}</span>`;
-    } catch (_) {
-      state.user = null;
-      connectBtn.classList.remove("connected");
-      connectBtn.innerHTML = `<i></i><span>Connect GitHub</span>`;
+      if (!token.get()) {
+        state.user = null;
+        connectBtn.classList.remove("connected");
+        connectBtn.innerHTML = `<i></i><span>Connect GitHub</span>`;
+        return;
+      }
+      try {
+        const user = await gh("GET", "/user");
+        state.user = user;
+        connectBtn.classList.add("connected");
+        connectBtn.innerHTML = `<i></i><span>@${esc(user.login)}</span>`;
+      } catch (_) {
+        state.user = null;
+        connectBtn.classList.remove("connected");
+        connectBtn.innerHTML = `<i></i><span>Connect GitHub</span>`;
+      }
+    } finally {
+      document.dispatchEvent(new CustomEvent("proof:auth"));
     }
   }
 
@@ -194,6 +198,9 @@
     stopPolling();
     state.run = null;
     state.review = null;
+    // open the modal if this started from Re-run / pending-after-connect
+    reviewModal.hidden = false;
+    document.body.style.overflow = "hidden";
     showPhase("run");
     setSteps([{ label: "Connecting to GitHub", state: "active" }]);
     setProgress("Checking the PixelProof workflow on this repository…", 12);
@@ -336,6 +343,9 @@
       return;
     }
     state.review = { comment, run, slug, pr, parsed: parseReview(comment.body) };
+    // re-open the modal if the user closed it while the run was in flight
+    reviewModal.hidden = false;
+    document.body.style.overflow = "hidden";
     const chip = $("#modeChip");
     if (chip) { chip.textContent = `LIVE · ${slug}#${pr}`; chip.classList.add("live"); }
     try {
@@ -561,8 +571,17 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !connectModal.hidden) closeConnect();
     });
-    // expose handoff for app.js
-    window.__proofLive = { startFromUrl, openConnect };
+    // expose handoff for app.js + views.js
+    window.__proofLive = {
+      startFromUrl,
+      openConnect,
+      gh,
+      isConnected: () => !!token.get() && !!state.user,
+      getUser: () => state.user,
+      getReview: () => state.review,
+      hasLiveReview: () => !!state.review,
+      refreshAuth: () => void syncConnectUi(),
+    };
     void syncConnectUi();
   }
 

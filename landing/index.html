@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="styles.css" />
   <script src="app.js" defer></script>
   <script src="live.js" defer></script>
+  <script src="views.js" defer></script>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -73,11 +74,23 @@
         <button class="icon-btn close-sidebar" id="closeSidebar" aria-label="Close navigation"><svg><use href="#i-x"/></svg></button>
       </div>
 
-      <button class="workspace-switcher" type="button" data-toast="Demo workspace — connect GitHub in Live Mode to switch to your real repos">
-        <span class="workspace-avatar">OL</span>
-        <span><strong>Orbit Labs</strong><small>Pro workspace</small></span>
-        <svg><use href="#i-chevron"/></svg>
-      </button>
+      <div class="ws-wrap">
+        <button class="workspace-switcher" id="wsBtn" type="button" aria-haspopup="menu" aria-expanded="false">
+          <span class="workspace-avatar">OL</span>
+          <span><strong>Orbit Labs</strong><small>Pro workspace</small></span>
+          <svg><use href="#i-chevron"/></svg>
+        </button>
+        <div class="ws-popover" id="wsPopover" hidden role="menu">
+          <button type="button" role="menuitem" data-ws="demo" class="active">
+            <span class="workspace-avatar">OL</span>
+            <span><strong>Orbit Labs</strong><small>Demo workspace · active</small></span>
+          </button>
+          <button type="button" role="menuitem" data-ws="live">
+            <span class="workspace-avatar gh"><svg><use href="#i-github"/></svg></span>
+            <span><strong>Your GitHub</strong><small id="wsLiveState">Connect to open your real repositories</small></span>
+          </button>
+        </div>
+      </div>
 
       <nav class="nav" aria-label="Main">
         <p class="nav-label">Workspace</p>
@@ -88,7 +101,7 @@
 
         <p class="nav-label nav-spacer">Configure</p>
         <a class="nav-item" href="#guardrails" data-nav="Guardrails"><svg><use href="#i-shield"/></svg><span>Guardrails</span></a>
-        <a class="nav-item" href="#integrations" data-nav="Integrations" data-toast="Live Mode connects GitHub; Nebius & Tavily run inside Actions (see README)"><svg><use href="#i-plug"/></svg><span>Integrations</span><em>3</em></a>
+        <a class="nav-item" href="#integrations" data-nav="Integrations"><svg><use href="#i-plug"/></svg><span>Integrations</span><em>3</em></a>
       </nav>
 
       <div class="sidebar-foot">
@@ -360,6 +373,76 @@ Ran 4 tests in 0.005s
           </section>
         </div>
       </div>
+
+      <!-- ── App views: sidebar nav switches these ───────────────── -->
+      <section class="app-view" id="view-overview" hidden aria-label="Overview">
+        <header class="view-header">
+          <div>
+            <p class="view-kicker">Workspace</p>
+            <h1>Overview</h1>
+            <p class="view-sub">The current review at a glance. Live cards appear after a real pipeline run.</p>
+          </div>
+          <button class="btn primary" data-open-review><svg><use href="#i-spark"/></svg>Run a review</button>
+        </header>
+        <div class="view-grid" id="overviewGrid"></div>
+      </section>
+
+      <section class="app-view" id="view-repositories" hidden aria-label="Repositories">
+        <header class="view-header">
+          <div>
+            <p class="view-kicker">Workspace</p>
+            <h1>Repositories</h1>
+            <p class="view-sub" id="repoSub">Demo set shown below — connect GitHub to load your real repositories and pull requests.</p>
+          </div>
+          <button class="btn primary" data-open-review><svg><use href="#i-plus"/></svg>New review</button>
+        </header>
+        <div class="repo-toolbar">
+          <span class="repo-search"><svg><use href="#i-search"/></svg><input id="repoFilter" type="search" placeholder="Filter repositories…" autocomplete="off" /></span>
+          <span class="demo-tag" id="repoTag">DEMO</span>
+        </div>
+        <div class="repo-list" id="repoList" aria-live="polite"></div>
+      </section>
+
+      <section class="app-view" id="view-metrics" hidden aria-label="Metrics">
+        <header class="view-header">
+          <div>
+            <p class="view-kicker">Workspace</p>
+            <h1>Metrics</h1>
+            <p class="view-sub" id="metricsSub">Pipeline statistics. Connect GitHub for real run numbers from the demo repo.</p>
+          </div>
+        </header>
+        <div class="view-grid metrics" id="metricsGrid"></div>
+        <div class="metrics-bars" id="metricsBars"></div>
+      </section>
+
+      <section class="app-view" id="view-guardrails" hidden aria-label="Guardrails">
+        <header class="view-header">
+          <div>
+            <p class="view-kicker">Workspace</p>
+            <h1>Guardrails</h1>
+            <p class="view-sub">How PixelProof keeps reviews evidence-grounded — enforced in code, not prompts alone.</p>
+          </div>
+        </header>
+        <div class="guard-list">
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-chart"/></svg></span><div><h3>Measurement before model</h3><p>Every visual claim starts from pdiff measurements — change %, bounding box, mean Δ. The model is prompt-forbidden from contradicting the measurement, so invented regressions never reach the review.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-filter"/></svg></span><div><h3>Noise floor filtering</h3><p>Screenshot pairs below the noise floor (clocks, spinners, animations masked at capture) are never sent to the model — it only sees diffs that actually moved.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-shield"/></svg></span><div><h3>Sandboxed execution</h3><p>Untrusted PR code runs in throwaway Docker containers (Playwright image) by default; the ephemeral Actions runner is the trusted fallback. Tests and captures never touch your machine.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-terminal"/></svg></span><div><h3>Hard cost caps</h3><p>At most 4 advisory queries × 3 results, bounded context per run, one model call per review. Every run reports its exact token count and dollar cost in the review footer.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-clock"/></svg></span><div><h3>Failures are evidence, not crashes</h3><p>Missing key, unreachable Tavily, capture failure — each degrades to a documented skip with a reason in the run log. The review still posts; nothing silently pretends it ran.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-eye"/></svg></span><div><h3>Human decision stays human</h3><p>The bot proposes; you decide. Approve / Request changes / Comment are posted through your own token, attributed to you — never auto-merged, never impersonated.</p></div></article>
+        </div>
+      </section>
+
+      <section class="app-view" id="view-integrations" hidden aria-label="Integrations">
+        <header class="view-header">
+          <div>
+            <p class="view-kicker">Workspace</p>
+            <h1>Integrations</h1>
+            <p class="view-sub">Live status of the three services that power a review run.</p>
+          </div>
+        </header>
+        <div class="integ-grid" id="integGrid"></div>
+      </section>
     </main>
   </div>
 

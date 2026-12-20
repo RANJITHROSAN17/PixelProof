@@ -4,8 +4,22 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0a0c10" />
-  <meta name="description" content="PixelProof — the pull request reviewer that runs your code and sees it." />
+  <meta name="description" content="PixelProof — the pull request reviewer that runs your code and sees it. It installs, tests, boots and screenshots every PR, measures pixel diffs, and reviews with NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory." />
   <title>Fix mobile navigation overflow · PixelProof</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="canonical" href="https://ranjithrosan17.github.io/PixelProof/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PixelProof" />
+  <meta property="og:title" content="PixelProof — the PR reviewer that runs your code and sees it" />
+  <meta property="og:description" content="Evidence-grounded PR review: runs your tests, screenshots BASE vs HEAD, measures the pixel change, and posts a grounded verdict. ~$0.002 per review on Nebius Token Factory." />
+  <meta property="og:url" content="https://ranjithrosan17.github.io/PixelProof/" />
+  <meta property="og:image" content="https://ranjithrosan17.github.io/PixelProof/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PixelProof — the PR reviewer that runs your code and sees it" />
+  <meta name="twitter:description" content="Tests green, UI broken? PixelProof sees it. Measured screenshot evidence + Nemotron 3.5 Super VL, ~$0.002 per review." />
+  <meta name="twitter:image" content="https://ranjithrosan17.github.io/PixelProof/assets/og-card.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -82,6 +96,9 @@
           <div class="usage-track"><i></i></div>
           <small>Resets in 12 days</small>
         </div>
+        <a class="source-link" href="https://github.com/RANJITHROSAN17/PixelProof" target="_blank" rel="noopener noreferrer">
+          <svg><use href="#i-github"/></svg><span>Source on GitHub</span><em>MIT</em>
+        </a>
         <div class="account-row">
           <span class="user-avatar">RR</span>
           <span><strong>Ranjith Rosan</strong><small>Owner</small></span>
@@ -366,7 +383,7 @@ Ran 4 tests in 0.005s
       <header><span class="modal-brand"><span class="brand-mark tiny"><i></i><i></i><i></i><i></i></span></span><div><h2 id="newReviewTitle">Run a new review</h2><p>Paste a public GitHub pull request to build an evidence-grounded review.</p></div><button class="icon-btn modal-close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
       <form id="reviewForm">
         <label for="prUrl">Pull request URL</label>
-        <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/PixelProof/pull/1" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
+        <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
         <div class="form-grid"><label>Executor<select id="executor"><option>Auto (recommended)</option><option>Local sandbox</option><option>Docker</option></select></label><label>Review depth<select><option>Balanced</option><option>Fast</option><option>Thorough</option></select></label></div>
         <div class="review-includes"><span><svg><use href="#i-terminal"/></svg>Run tests</span><span><svg><use href="#i-eye"/></svg>Visual diff</span><span><svg><use href="#i-code"/></svg>Code analysis</span><span><svg><use href="#i-shield"/></svg>Advisories</span></div>
         <footer><button type="button" class="btn secondary modal-close">Cancel</button><button type="submit" class="btn primary"><svg><use href="#i-spark"/></svg>Start review</button></footer>

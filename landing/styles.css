@@ -150,6 +150,24 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .usage-track { height: 4px; margin: 9px 0 7px; overflow: hidden; background: var(--surface-3); border-radius: 4px; }
 .usage-track i { display: block; width: 43%; height: 100%; background: var(--green); border-radius: inherit; }
 .usage-block small { color: var(--muted-2); font-size: 9px; }
+.source-link {
+  display: flex; align-items: center; gap: 9px;
+  margin: 8px 10px 4px; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: var(--surface-2, #10151d);
+  color: var(--muted); text-decoration: none;
+  font: 500 12.5px/1 var(--sans, system-ui);
+  transition: border-color .15s ease, color .15s ease, transform .15s ease;
+}
+.source-link svg { width: 15px; height: 15px; flex: none; }
+.source-link span { flex: 1; }
+.source-link em {
+  font: 600 9px/1 var(--mono, monospace); font-style: normal;
+  color: var(--green); background: var(--green-soft);
+  border: 1px solid rgba(83,223,165,.25);
+  border-radius: 4px; padding: 3px 5px 2px; letter-spacing: .6px;
+}
+.source-link:hover { color: var(--ink, #eef2f7); border-color: rgba(83,223,165,.45); transform: translateY(-1px); }
 .account-row { min-height: 63px; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-top: 1px solid var(--line-soft); }
 .user-avatar, .mini-avatar { width: 29px; height: 29px; color: #0a1210; background: #82d6b6; border: 0; border-radius: 50%; }
 .account-row > span:nth-child(2) { min-width: 0; flex: 1; }

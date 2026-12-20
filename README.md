@@ -30,9 +30,21 @@
 
 | Surface | What to look at |
 |---|---|
-| **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | Interactive product UI: tabs, BASE/HEAD evidence compare with split + overlay, measured badges, ⌘K command menu, decision flow |
-| **[Demo PR #1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1)** | A real `⛔ PixelProof Review — Changes Requested` comment **posted automatically by GitHub Actions** — measured bbox, test breakdown, Nemotron verdict |
+| **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | Interactive product UI: tabs, BASE/HEAD evidence compare with split + overlay, measured badges, ⌘K command menu — plus **Live Mode** (see below) |
+| **[Demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)** | Reviews **posted automatically by `github-actions[bot]`** from real pipeline runs — measured bbox, test breakdown, Nemotron verdict, BASE/HEAD screenshots on the `proof-artifacts` branch |
 | **CLI + dashboard** | `proof demo` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost |
+
+## Live Mode — the real end-to-end loop
+
+The workspace is wired to GitHub for real. From the deployed UI:
+
+1. **Connect** — paste a PAT (`repo` scope). It is stored in `localStorage` **only** and sent exclusively to `api.github.com`. The browser never sees the Nebius key — that lives in the target repo's Actions secrets.
+2. **Pick a PR** — *New review* validates that `.github/workflows/proof.yml` is installed in the target repo.
+3. **Dispatch** — `workflow_dispatch` queues a real GitHub Actions run; the UI polls it and renders the actual job steps live.
+4. **Evidence in → review out** — the runner clones both refs, runs the test suite, captures BASE/HEAD screenshots, measures the pixel diff, calls Nebius, and posts the review as `github-actions[bot]`.
+5. **Read + decide** — the UI parses the posted review (verdict, issues with evidence, screenshot pairs, exact token/$ cost) and can post a human `APPROVE / REQUEST_CHANGES / COMMENT` back through the API.
+
+Panels outside that loop (history, metrics, guardrails) are labeled **DEMO DATA** in the topbar; after a successful live run the chip flips to **LIVE**. Try it: **Connect GitHub → New review →** `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2`.
 
 ## How it works
 
@@ -188,7 +200,8 @@ Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/p
 - ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench
 - ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — add `TAVILY_API_KEY` to activate
 - ✅ Interactive product workspace on GitHub Pages + social cards
-- ✅ GitHub Actions self-review (live on demo PR #1)
+- ✅ GitHub Actions self-review — dispatchable workflow, live reviews on [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)
+- ✅ Live Mode in the workspace: connect → dispatch → live run steps → parsed review → real decision posting
 - 🔜 Composio GitHub toolkit as review-posting transport (Best Use of Composio)
 - 🔜 Nebius AI Cloud SSH executor (both-products story)
 - 🔜 3-second scroll capture + axe-core accessibility evidence

@@ -38,7 +38,7 @@
   $$(".nav-item").forEach((item) => item.addEventListener("click", (event) => {
     event.preventDefault();
     const section = item.dataset.nav;
-    if (section !== "Reviews") toast(`${section} is ready in the full workspace`);
+    if (section !== "Reviews") toast(`${section} is demo data — run a live review for real numbers`);
     $$(".nav-item").forEach((link) => {
       const active = link === item;
       link.classList.toggle("active", active);

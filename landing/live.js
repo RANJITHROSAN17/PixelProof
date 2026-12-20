@@ -336,6 +336,8 @@
       return;
     }
     state.review = { comment, run, slug, pr, parsed: parseReview(comment.body) };
+    const chip = $("#modeChip");
+    if (chip) { chip.textContent = `LIVE · ${slug}#${pr}`; chip.classList.add("live"); }
     try {
       localStorage.setItem("pixelproof.lastReview", JSON.stringify({
         url: `https://github.com/${slug}/pull/${pr}`,

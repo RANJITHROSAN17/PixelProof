@@ -9,7 +9,7 @@
 [![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](#testing--results)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
-**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted review → PR #1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
+**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted reviews → PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
 
 ---
 
@@ -110,7 +110,7 @@ proof demo                             # full pipeline with the real model
 | `proof review-pr owner/repo --pr 42` | Full pipeline on a GitHub PR → posts the review |
 | `proof serve` | HMAC-verified webhook server (background reviews) |
 
-**Make any repo self-reviewing (zero servers):** copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo, add the `NEBIUS_API_KEY` secret — every PR gets reviewed. *(This is exactly how [demo PR #1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1) was reviewed.)*
+**Make any repo self-reviewing (zero servers):** copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo, add the `NEBIUS_API_KEY` secret — every PR gets reviewed. *(This is exactly how [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2) gets its reviews — from `github-actions[bot]`.)*
 
 ## Evidence features (what makes reviews trustworthy)
 
@@ -189,7 +189,7 @@ PixelProof/
 └── CONTRIBUTING.md
 ```
 
-Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** (clean `main` + deliberately broken `fix/mobile-nav` → reviewed by [PR #1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1)).
+Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** (clean `main` + deliberately broken `fix/mobile-nav` → auto-reviewed by the bot on [PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)).
 
 ## Demo video
 

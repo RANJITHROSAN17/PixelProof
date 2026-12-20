@@ -17,3 +17,6 @@ runs/
 .DS_Store
 .idea/
 .vscode/
+
+# audit scratch files
+_audit*.png

@@ -198,7 +198,7 @@ Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/p
 ## Roadmap
 
 - ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench
-- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — add `TAVILY_API_KEY` to activate
+- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — **live**: key wired into local `.env` + the demo repo's Actions secrets, verified against real CVE findings
 - ✅ Interactive product workspace on GitHub Pages + social cards
 - ✅ GitHub Actions self-review — dispatchable workflow, live reviews on [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)
 - ✅ Live Mode in the workspace: connect → dispatch → live run steps → parsed review → real decision posting

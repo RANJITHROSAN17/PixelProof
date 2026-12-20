@@ -36,16 +36,16 @@ Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates a
 
 ## Try it
 
+**Hosted, zero install (Live Mode):** open [ranjithrosan17.github.io/PixelProof](https://ranjithrosan17.github.io/PixelProof/) → **Connect GitHub** (PAT with `repo` scope — stored only in your browser, sent only to api.github.com) → **New review** → paste `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2` → the UI dispatches a real GitHub Actions run, streams the job steps, renders the bot's posted review (verdict, issues with evidence, measured BASE/HEAD pairs, exact $ cost) and can post a human decision back to the PR.
+
 ```bash
-git clone https://github.com/[you]/proof.git && cd proof
+git clone https://github.com/RANJITHROSAN17/PixelProof.git && cd PixelProof
 pip install -e ".[dev]" && playwright install chromium
 cp .env.example .env   # add NEBIUS_API_KEY from tokenfactory.nebius.com
 proof smoke
 python scripts/e2e_mock.py ../proof-demo-app    # full pipeline, model mocked
 proof review-local ../proof-demo-app --base main --head fix/mobile-nav  # live model
 ```
-
-*(Replace with hosted URL if a landing page is deployed — GitHub Pages from `landing/` works.)*
 
 ## Partner technologies used
 

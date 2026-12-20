@@ -15,7 +15,7 @@ Open-source AI code review that installs, tests, boots and screenshots every pul
 ## Project description (full)
 
 **What I built.**
-Proof is an open-source (MIT) review agent. When a PR opens — via GitHub Actions, a signature-verified webhook, or the CLI — Proof:
+Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates allowed) review agent. When a PR opens — via GitHub Actions, a signature-verified webhook, or the CLI — Proof:
 
 1. clones the base and head commits and computes the unified diff,
 2. installs dependencies and runs the test suite for the PR head inside a sandbox (Docker by default; a local executor for trusted repos; a Nebius AI Cloud VM executor on the roadmap),
@@ -68,7 +68,7 @@ A documented vision-specific quickstart (image payloads + JSON mode together) wo
 
 ## Submission checklist (deadline 12 Mar 2027 01:30 IST)
 
-- [ ] Public GitHub repo, MIT LICENSE visible in About
+- [x] Public GitHub repo, MPL-2.0 LICENSE visible in About
 - [ ] README with setup + run instructions (✅ this repo)
 - [ ] Working project (✅ — CLI/GitHub Actions/webhook)
 - [ ] YouTube demo ≤ 3:00, public, mentions Nebius Token Factory + Nemotron 3.5 Super VL (`docs/demo-script.md`)

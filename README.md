@@ -7,7 +7,7 @@
 [![Live workspace](https://img.shields.io/badge/live-review%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
 [![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](#testing--results)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
 **🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted review → PR #1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
 
@@ -62,7 +62,7 @@ PR opened ──▶ clone base + head ──▶ unified diff
 | Visual BASE→HEAD evidence | *Verify* only | *TREX* only | ❌ | ✅ every review, **measured** |
 | False-positive control | ~15% FP | ~11 findings/run | ~25% FP | pixel pre-filter + evidence binding |
 | Price | $24–72/dev/mo | $30/seat + credits | $30–38/user/mo | **≈$0.002/review, no seats** |
-| Open source | ❌ | ❌ | partial | ✅ **MIT** |
+| Open source | ❌ | ❌ | partial | ✅ **MPL-2.0** (no closed clones) |
 | Runs on your infra / CI | ❌ cloud | ❌ cloud | partial | ✅ laptop / CI / (Nebius VM) |
 
 Market research + honest limitations: [`docs/competitive-analysis.md`](docs/competitive-analysis.md).
@@ -197,9 +197,16 @@ Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/p
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md). Ground rules: one inference path (`nebius.py`), evidence over opinion, failures are evidence, tests for anything measurable.
 
-## License
+## License — [MPL-2.0](LICENSE)
 
-[MIT](LICENSE) — see the LICENSE file at the repository root.
+**Mozilla Public License 2.0** — file-level copyleft, and the strongest anti-clone license the hackathon rules allow (OSI-approved, explicitly listed):
+
+- 🚫 **No closed duplicates.** Anyone who redistributes this code — fork, rebrand, or product — must keep these files open under MPL **and publish their modifications**. Shipping an exact *closed* copy is legally impossible.
+- 🏷️ **Your brand stays yours.** MPL grants **no trademark rights**: the PixelProof name and logo remain exclusively yours, enforceable even though the code is open.
+- 💰 **Open-core money path.** You retain full rights to sell a hosted **PixelProof Cloud**, support, and premium features as proprietary products — the repo earns trust, the service earns revenue.
+- ✅ **Hackathon-compliant.** OSI-approved and named in the official rules.
+
+Stripping the LICENSE and shipping anyway is copyright infringement under any license — DMCA takedown applies. Real defensibility still comes from execution, brand, and speed: see [`docs/competitive-analysis.md`](docs/competitive-analysis.md).
 
 ---
 

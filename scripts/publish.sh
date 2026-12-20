@@ -28,7 +28,7 @@ else
   Then on github.com create a PUBLIC repo named '$REPO' and paste:
     - description: Proof — the PR reviewer that runs your code and sees it
     - topics: ai, code-review, nebius, nemotron, mcp-free, vision
-    - About → license: MIT  (LICENSE file is at the root)
+    - About → license: MPL-2.0  (LICENSE file is at the root; GitHub detects it automatically)
 EOF
 fi
 

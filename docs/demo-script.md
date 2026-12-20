@@ -63,7 +63,7 @@ Show `proof smoke` output listing Nemotron models + one live Token Factory call.
 
 **Visual:** the one-line pitch on black + repo URL + license badge.
 **Narration:**
-> "Proof — it ran your PR, and here's the screenshot proving it broke mobile. Open source, MIT. Try it today."
+> "Proof — it ran your PR, and here's the screenshot proving it broke mobile. Open source under MPL 2.0 — free to use, impossible to close. Try it today."
 
 ---
 

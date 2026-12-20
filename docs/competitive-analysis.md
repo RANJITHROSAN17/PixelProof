@@ -12,7 +12,7 @@ Independent testing of AI reviewers shows the field's two open wounds:
 | **Greptile** | ~82% (own benchmark) | ~11 per run (high) | $30/seat + credits | Only via *TREX* e2e agent (paid credits) | Video of clicked flows (TREX) | ❌ closed |
 | **Qodo (Merge)** | best F1 ~60% | ~25% | $30–38/user/mo | ❌ no execution | ❌ | PR-Agent core OSS, platform closed |
 | **GitHub Copilot review** | baseline | baseline | bundled | ❌ | ❌ | ❌ closed |
-| **Proof** | **evidence-bound: every claim traceable** | **measured pixel-diff pre-filter; ProofBench reports it** | **~$0.005/review, no seats** | ✅ always — install, test, boot, screenshot | ✅ BASE→HEAD pairs with measured % + bbox | ✅ MIT |
+| **Proof** | **evidence-bound: every claim traceable** | **measured pixel-diff pre-filter; ProofBench reports it** | **~$0.005/review, no seats** | ✅ always — install, test, boot, screenshot | ✅ BASE→HEAD pairs with measured % + bbox | ✅ MPL-2.0 (copyleft: no closed clones) |
 
 ## The three gaps Proof is built on
 

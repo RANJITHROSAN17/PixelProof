@@ -29,7 +29,7 @@ Nemotron 3.5 Super VL's *vision* is the differentiator, not text generation.
 - [ ] **Nebius Builder Program** account approved, Token Factory API key created
 - [ ] `proof smoke` passes end-to-end (models list + one live call)
 - [ ] Sign up for **Tavily** ($25 credits) and **Composio** (free tier) — unlock partner tracks (rule: free money + extra prize tracks)
-- [ ] Public GitHub repo with MIT LICENSE visible in About section (submission requirement)
+- [x] Public GitHub repo with MPL-2.0 LICENSE visible in About section (submission requirement) — MIT → MPL-2.0 upgrade for anti-clone protection
 
 ## Phase 1 — the core loop works on a real PR (Weeks 2–3) [Tech]
 

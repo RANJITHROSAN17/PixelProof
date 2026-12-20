@@ -9,7 +9,7 @@
 [![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](#testing--results)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
-**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted reviews → PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
+**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted reviews → PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
 
 ---
 
@@ -31,7 +31,7 @@
 | Surface | What to look at |
 |---|---|
 | **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | Interactive product UI: tabs, BASE/HEAD evidence compare with split + overlay, measured badges, ⌘K command menu — plus **Live Mode** (see below) |
-| **[Demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)** | Reviews **posted automatically by `github-actions[bot]`** from real pipeline runs — measured bbox, test breakdown, Nemotron verdict, BASE/HEAD screenshots on the `proof-artifacts` branch |
+| **[Demo PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** | Reviews **posted automatically by `github-actions[bot]`** with **all four evidence types**: measured bbox (1.17% hero change), test breakdown, **Tavily CVE advisories** (CVE-2024-35195 + Flask 3.0.3), BASE/HEAD screenshots on `proof-artifacts` |
 | **CLI + dashboard** | `proof demo` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost |
 
 ## Live Mode — the real end-to-end loop
@@ -44,7 +44,7 @@ The workspace is wired to GitHub for real. From the deployed UI:
 4. **Evidence in → review out** — the runner clones both refs, runs the test suite, captures BASE/HEAD screenshots, measures the pixel diff, calls Nebius, and posts the review as `github-actions[bot]`.
 5. **Read + decide** — the UI parses the posted review (verdict, issues with evidence, screenshot pairs, exact token/$ cost) and can post a human `APPROVE / REQUEST_CHANGES / COMMENT` back through the API.
 
-Panels outside that loop (history, metrics, guardrails) are labeled **DEMO DATA** in the topbar; after a successful live run the chip flips to **LIVE**. Try it: **Connect GitHub → New review →** `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2`.
+Panels outside that loop (history, metrics, guardrails) are labeled **DEMO DATA** in the topbar; after a successful live run the chip flips to **LIVE**. Try it: **Connect GitHub → New review →** `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3`.
 
 ## How it works
 
@@ -110,7 +110,7 @@ proof demo                             # full pipeline with the real model
 | `proof review-pr owner/repo --pr 42` | Full pipeline on a GitHub PR → posts the review |
 | `proof serve` | HMAC-verified webhook server (background reviews) |
 
-**Make any repo self-reviewing (zero servers):** copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo, add the `NEBIUS_API_KEY` secret — every PR gets reviewed. *(This is exactly how [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2) gets its reviews — from `github-actions[bot]`.)*
+**Make any repo self-reviewing (zero servers):** copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo, add the `NEBIUS_API_KEY` secret — every PR gets reviewed. *(This is exactly how [demo PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) gets its reviews — from `github-actions[bot]`.)*
 
 ## Evidence features (what makes reviews trustworthy)
 
@@ -189,7 +189,7 @@ PixelProof/
 └── CONTRIBUTING.md
 ```
 
-Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** (clean `main` + deliberately broken `fix/mobile-nav` → auto-reviewed by the bot on [PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)).
+Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** (clean `main` + deliberately broken `fix/mobile-nav` → bot-reviewed on [PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2); [PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) adds dependency + visual evidence with live Tavily advisories).
 
 ## Demo video
 

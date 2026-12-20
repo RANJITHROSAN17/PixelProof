@@ -36,7 +36,7 @@ Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates a
 
 ## Try it
 
-**Hosted, zero install (Live Mode):** open [ranjithrosan17.github.io/PixelProof](https://ranjithrosan17.github.io/PixelProof/) → **Connect GitHub** (PAT with `repo` scope — stored only in your browser, sent only to api.github.com) → **New review** → paste `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2` → the UI dispatches a real GitHub Actions run, streams the job steps, renders the bot's posted review (verdict, issues with evidence, measured BASE/HEAD pairs, exact $ cost) and can post a human decision back to the PR.
+**Hosted, zero install (Live Mode):** open [ranjithrosan17.github.io/PixelProof](https://ranjithrosan17.github.io/PixelProof/) → **Connect GitHub** (PAT with `repo` scope — stored only in your browser, sent only to api.github.com) → **New review** → paste `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3` → the UI dispatches a real GitHub Actions run, streams the job steps, renders the bot's posted review (verdict, issues with evidence, measured BASE/HEAD pairs, exact $ cost) and can post a human decision back to the PR.
 
 ```bash
 git clone https://github.com/RANJITHROSAN17/PixelProof.git && cd PixelProof

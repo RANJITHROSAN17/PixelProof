@@ -5,8 +5,11 @@
 
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
-[![Tests](https://img.shields.io/badge/tests-28%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](#testing)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Live product UI](https://img.shields.io/badge/live-product%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
+
+**[Open the live PixelProof review workspace →](https://ranjithrosan17.github.io/PixelProof/)**
 
 ---
 

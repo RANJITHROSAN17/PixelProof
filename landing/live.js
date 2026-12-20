@@ -7,6 +7,7 @@
      bot's posted review and can post a real human decision back to the PR. */
 
   const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const TOKEN_KEY = "pixelproof.gh.token";
   const API = "https://api.github.com";
 
@@ -99,7 +100,7 @@
 
   function closeConnect() {
     connectModal.hidden = true;
-    if ($("#reviewModal") && $("#reviewModal").hidden) document.body.style.overflow = "";
+    if ($("#newReviewModal") && $("#newReviewModal").hidden) document.body.style.overflow = "";
   }
 
   async function syncConnectUi() {
@@ -148,7 +149,7 @@
   }
 
   // ---------- run flow ----------------------------------------------------
-  const reviewModal = $("#reviewModal");
+  const reviewModal = $("#newReviewModal");
   const reviewForm = $("#reviewForm");
   const runProgress = $("#runProgress");
   const liveResult = $("#liveResult");

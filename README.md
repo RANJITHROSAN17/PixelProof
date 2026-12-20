@@ -64,6 +64,11 @@ scripts/publish.sh my-repo my-demo # custom names
 
 Prints exact commands (or drives `gh` if installed) for both repos, the demo PR, Pages, and Actions secrets.
 
+## Live Demo PR (Live on GitHub)
+
+Inspect a real live run on GitHub right now:
+👉 **[RANJITHROSAN17/pixelproof-demo-app#1](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1)** — See the exact measured bounding box, tests breakdown, and Nemotron 3.5 Super VL review posted as an automatic PR comment.
+
 ## Quickstart
 
 ```bash

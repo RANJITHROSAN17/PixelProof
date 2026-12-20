@@ -176,16 +176,40 @@ class NebiusClient:
 
     # ------------------------------------------------------------------ #
     def complete(self, prompt: str, max_tokens: int = 2048) -> str:
-        """Plain text completion (used by smoke tests / small utilities)."""
+        """Plain text completion (smoke tests / small utilities).
+
+        Nemotron 3.x *thinks by default* — reasoning tokens are billed as
+        output and can swallow a small max_tokens budget, returning empty
+        content with finish_reason=length (documented Nebius pitfall).
+        For utility calls we disable thinking explicitly; if the endpoint
+        rejects the kwarg we retry without it.
+        """
+        # vLLM-style body field; must ride in extra_body (verified live:
+        # plain kwarg raises TypeError, extra_body returns PROOF_OK in 4 tok)
         resp = self.client.chat.completions.create(
             model=self.model,
             messages=[{"role": "user", "content": prompt}],
             max_tokens=max_tokens,
             temperature=0,
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         )
+
         usage = resp.usage
         if usage:
             self.usage.calls += 1
             self.usage.input_tokens += usage.prompt_tokens or 0
             self.usage.output_tokens += usage.completion_tokens or 0
-        return resp.choices[0].message.content or ""
+        choice = resp.choices[0]
+        text = (choice.message.content or "").strip()
+        if not text:
+            reasoning = getattr(choice.message, "reasoning_content", None)
+            if reasoning:
+                raise RuntimeError(
+                    f"model returned reasoning only (finish_reason="
+                    f"{choice.finish_reason}). Increase max_tokens or "
+                    f"keep enable_thinking=False."
+                )
+            raise RuntimeError(
+                f"empty completion (finish_reason={choice.finish_reason})"
+            )
+        return text

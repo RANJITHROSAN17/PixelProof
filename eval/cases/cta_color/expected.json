@@ -1,0 +1,5 @@
+{
+  "regression": true,
+  "viewport": "mobile",
+  "why": "primary CTA changed color to red"
+}

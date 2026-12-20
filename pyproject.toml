@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "proof-pr"
+version = "0.1.0"
+description = "Proof — the PR reviewer that runs your code and sees it. Powered by Nebius Token Factory and NVIDIA Nemotron 3.5 Super VL."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Proof contributors" }]
+keywords = ["code-review", "agent", "nebius", "nemotron", "vision"]
+dependencies = [
+    "openai>=1.40",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+server = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+proof = "proof.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/proof"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

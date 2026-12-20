@@ -1,0 +1,78 @@
+# Devpost submission — draft material
+
+*Copy-paste kit for https://nebiusaibuilderhackathon.devpost.com — fill placeholders `[...]`.*
+
+---
+
+## Project name
+
+**Proof — the PR reviewer that runs your code and sees it**
+
+## Short description (one line)
+
+Open-source AI code review that installs, tests, boots and screenshots every pull request, then has NVIDIA Nemotron 3.5 Super VL judge diff + tests + before/after screenshots as measured evidence — ~$0.005 per review, on Nebius Token Factory.
+
+## Project description (full)
+
+**What I built.**
+Proof is an open-source (MIT) review agent. When a PR opens — via GitHub Actions, a signature-verified webhook, or the CLI — Proof:
+
+1. clones the base and head commits and computes the unified diff,
+2. installs dependencies and runs the test suite for the PR head inside a sandbox (Docker by default; a local executor for trusted repos; a Nebius AI Cloud VM executor on the roadmap),
+3. boots the app and captures before/after screenshots of every configured route at desktop and mobile viewports,
+4. **measures** each screenshot pair with a pixel-diff (change ratio + bounding box); pairs below the noise floor are filtered out before any model call,
+5. sends the remaining evidence — diff, test log, measured pairs — to **NVIDIA Nemotron 3.5 Super VL** hosted on **Nebius Token Factory**,
+6. posts a structured, evidence-grounded review back on the PR: verdict, issues with citations, visual regressions with measured percentages, embedded BASE→HEAD screenshots on the `proof-artifacts` branch, and a footer with the exact token usage and dollar cost of the review.
+
+**Why.** AI reviewers read diffs but never run the code, so they structurally cannot see that a change broke the mobile layout while all tests stay green. Independent benchmarks show the resulting false-positive problem (Greptile ~11 findings/run, Qodo ~25%). Proof replaces opinion with evidence: every claim cites a diff line, a test result, or a measured screenshot difference a human can verify by looking.
+
+**How it uses Nebius.**
+- **Nebius Token Factory (required, core):** every inference call goes *directly* to `https://api.tokenfactory.nebius.com/v1/chat/completions` (OpenAI-compatible, `NEBIUS_API_KEY`), model **`nvidia/Nemotron-3.5-Super-VL`** (120B/12B active; vision + reasoning + tool use). Code: `src/proof/nebius.py`. No routers, no third-party providers.
+- **Nebius AI Cloud (roadmap, documented):** `PROOF_SSH_*` config targets a preemptible VM as a remote sandbox executor (design in `docs/architecture.md`), making heavy test/screenshot workloads burstable.
+
+**NVIDIA track (Nemotron 3.5 Super VL).** Model version `nvidia/Nemotron-3.5-Super-VL`, hosting provider **Nebius Token Factory** (public endpoint). Contribution is central, not decorative: the model's *vision* is the only way Proof can classify BASE/HEAD screenshot pairs — the demo shows it catching a mobile-only header overlap that the project's own test suite passes. Demonstrated in `src/proof/review.py`, `scripts/e2e_mock.py`, and the demo video.
+
+**Results so far (offline harness, `eval/`).** ProofBench measure stage: **precision 100%, recall 100%** (3 TP / 0 FP / 2 TN / 0 FN) separating true visual regressions from antialiasing noise; full pipeline integration test green (28 tests); live demo repo catches a real 18.25%-pixel mobile regression with tests green.
+
+## Try it
+
+```bash
+git clone https://github.com/[you]/proof.git && cd proof
+pip install -e ".[dev]" && playwright install chromium
+cp .env.example .env   # add NEBIUS_API_KEY from tokenfactory.nebius.com
+proof smoke
+python scripts/e2e_mock.py ../proof-demo-app    # full pipeline, model mocked
+proof review-local ../proof-demo-app --base main --head fix/mobile-nav  # live model
+```
+
+*(Replace with hosted URL if a landing page is deployed — GitHub Pages from `landing/` works.)*
+
+## Partner technologies used
+
+- [x] **Nebius Token Factory** — core inference (required)
+- [x] **NVIDIA — Nemotron 3.5 Super VL** — review model (Best Use of NVIDIA track)
+- [ ] **Tavily** — *(if built: CVE lookup for changed dependencies in review evidence)*
+- [ ] **Composio** — *(if built: GitHub toolkit as review-posting transport)*
+
+## Feedback questions (draft answers)
+
+**How was your experience building with Nebius products?**
+Token Factory was the smoothest hosted-inference onboarding of the hackathon: one API key, OpenAI-compatible client, model IDs resolvable from `/v1/models`, and multimodal calls worked on the first try. Pricing transparency in the catalog let me budget the whole project (<$1 in testing) before writing a line of code. The one gotcha worth documenting: reasoning models need a generous `max_tokens` or you get empty content with `finish_reason=length` — Proof handles this explicitly in `nebius.py`.
+
+**What would you improve?**
+A documented vision-specific quickstart (image payloads + JSON mode together) would have saved an hour of prompt-shape experimentation. Dedicated endpoints for VL models with tighter latency SLAs would matter for teams running Proof on every PR.
+
+**Partner tech experience:** *(fill per track — NVIDIA model quality on screenshot comparison was strong; note confidence calibration observed in `eval/run.py --model`.)*
+
+---
+
+## Submission checklist (deadline 12 Mar 2027 01:30 IST)
+
+- [ ] Public GitHub repo, MIT LICENSE visible in About
+- [ ] README with setup + run instructions (✅ this repo)
+- [ ] Working project (✅ — CLI/GitHub Actions/webhook)
+- [ ] YouTube demo ≤ 3:00, public, mentions Nebius Token Factory + Nemotron 3.5 Super VL (`docs/demo-script.md`)
+- [ ] Hosted URL (landing page on GitHub Pages) *or* repo URL with instructions (allowed for CLI/agents)
+- [ ] Partner technologies selected on the form
+- [ ] Feedback questions answered
+- [ ] Submitted ≥ 3 days early

@@ -1,0 +1,43 @@
+# Proof runs itself on your PRs — no server required.
+#
+# Add this file (and proof.toml) to ANY repo you want reviewed, set the
+# NEBIUS_API_KEY secret, and every pull request gets a Proof review with
+# diff analysis, test results, and before/after screenshots.
+
+name: Proof review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write      # push screenshots to the proof-artifacts branch
+  pull-requests: write # post the review
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Proof
+        run: pip install -e .
+
+      - name: Install Playwright browser
+        run: playwright install chromium --with-deps
+
+      - name: Run Proof review
+        env:
+          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          proof review-pr "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}"

@@ -1,0 +1,19 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+dist/
+build/
+.pytest_cache/
+
+# proof run artifacts (never commit review outputs)
+runs/
+
+# editors / os
+.DS_Store
+.idea/
+.vscode/

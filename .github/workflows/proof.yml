@@ -1,43 +1,51 @@
-# Proof runs itself on your PRs — no server required.
+# PixelProof — runs on any repo: PR events + on-demand dispatches.
 #
-# Add this file (and proof.toml) to ANY repo you want reviewed, set the
-# NEBIUS_API_KEY secret, and every pull request gets a Proof review with
-# diff analysis, test results, and before/after screenshots.
+# Install into a target repo to get reviews on every PR, or trigger
+# manually / from the Live Mode UI:
+#   workflow_dispatch   (inputs.pr = PR number)
+#   repository_dispatch (event_type: pixelproof-review, client_payload.pr)
 
-name: Proof review
+name: PixelProof review
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number to review"
+        required: true
+        type: string
+  repository_dispatch:
+    types: [pixelproof-review]
 
 permissions:
-  contents: write      # push screenshots to the proof-artifacts branch
-  pull-requests: write # post the review
+  contents: write        # push screenshots to proof-artifacts branch
+  pull-requests: write   # post the review
 
 jobs:
   proof:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout PR head
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Proof
-        run: pip install -e .
+      - name: Install PixelProof from source
+        run: pip install --quiet "git+https://github.com/RANJITHROSAN17/PixelProof.git@main"
 
       - name: Install Playwright browser
         run: playwright install chromium --with-deps
 
-      - name: Run Proof review
+      - name: Run PixelProof review
         env:
           NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROOF_EXECUTOR: docker
         run: |
-          proof review-pr "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}"
+          PR="${{ github.event.pull_request.number || inputs.pr || github.event.client_payload.pr }}"
+          echo "Reviewing PR #$PR on $GITHUB_REPOSITORY"
+          proof review-pr "$GITHUB_REPOSITORY" --pr "$PR"

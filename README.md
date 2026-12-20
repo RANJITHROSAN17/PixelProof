@@ -68,12 +68,25 @@ proof smoke                            # proves Token Factory connectivity + cos
 
 **No Docker? No problem.** Proof auto-selects a **local executor** for trusted repos (and falls back to it whenever Docker is unavailable). `PROOF_EXECUTOR=auto|local|docker` controls it; untrusted PRs should use `docker`.
 
-### Review a local pair of refs (the demo path — fully offline until the model call)
+### One-command working demo
 
 ```bash
-# companion demo repo: clean main vs broken fix/mobile-nav
+proof doctor           # environment check + fix hints
+proof demo             # doctor → full pipeline on proof-demo-app → dashboard
+proof demo --mock      # same, but offline (no API key needed)
+proof view             # serve the review dashboard at http://localhost:8787
+```
+
+`proof demo` runs the real pipeline: diff → tests → before/after screenshots →
+pixel measurement → review → **self-contained dashboard** (`runs/<id>/index.html`)
+showing verdict, issues, side-by-side BASE/HEAD pairs with measured %, diff,
+test log, and exact model cost.
+
+### Review a local pair of refs
+
+```bash
 proof review-local ../proof-demo-app --base main --head fix/mobile-nav
-# → runs/<id>/{diff.patch, tests.log, shots/, review.md, review.json}
+# → runs/<id>/{diff.patch, tests.log, shots/, review.md, review.json, meta.json, index.html}
 ```
 
 ### Review a real GitHub PR
@@ -146,7 +159,10 @@ proof/
 │   ├── capture.py       # masked Playwright pairs + noise-floor filtering
 │   ├── review.py        # evidence packet, JSON schema, markdown render
 │   ├── github.py        # artifacts branch + PR review posting
-│   ├── cli.py           # proof smoke | review-pr | review-local | serve
+│   ├── viewer.py        # self-contained review dashboard (proof view)
+│   ├── doctor.py        # environment checks (proof doctor)
+│   ├── mock.py          # offline model stand-in (proof demo --mock)
+│   ├── cli.py           # doctor | demo | view | smoke | review-pr | …
 │   └── server.py        # FastAPI webhook (HMAC-verified)
 ├── .github/workflows/proof.yml   # self-reviewing CI for any repo
 ├── eval/                # ProofBench: fixtures + precision/recall harness

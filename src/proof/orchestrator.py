@@ -44,6 +44,7 @@ class RunOutcome:
     usage_line: str
     capture: CaptureReport
     review: dict = field(default_factory=dict)
+    page: Path | None = None  # runs/<id>/index.html dashboard
 
 
 def _stage(log: Log, i: int, total: int, msg: str) -> None:
@@ -67,6 +68,8 @@ def review_worktrees(
     repo: str = "",
     number: int = 0,
     neb: NebiusClient | None = None,
+    base_label: str = "",
+    head_label: str = "",
 ) -> RunOutcome:
     """Core pipeline over two prepared checkouts (shared by PR & local).
 
@@ -138,6 +141,55 @@ def review_worktrees(
     markdown = render_markdown(result, usage_line=usage_line)
     save_review(run_dir, result, markdown)
 
+    # meta.json + self-contained dashboard page (served by `proof view`)
+    import json as _json
+    import time as _time
+    meta = {
+        "run_id": run_dir.name,
+        "created_at": _time.strftime("%Y-%m-%d %H:%M:%S"),
+        "title": pr_title,
+        "base_label": base_label,
+        "head_label": head_label,
+        "base_sha": base_sha,
+        "head_sha": head_sha,
+        "tests": {
+            "ok": test_result.ok,
+            "exit_code": test_result.exit_code,
+            "duration_s": round(test_result.duration_s, 1),
+        },
+        "diff": {
+            "files": diff.files,
+            "add": sum(f["add"] for f in diff.files),
+            "del": sum(f["del"] for f in diff.files),
+            "truncated": diff.truncated,
+        },
+        "capture": {
+            "pairs": [
+                {
+                    "route": pr_.route,
+                    "viewport": pr_.viewport,
+                    "base": str(pr_.base.relative_to(run_dir)),
+                    "head": str(pr_.head.relative_to(run_dir)),
+                    "ratio": pr_.stats.ratio if pr_.stats else None,
+                    "stats_line": pr_.stats.line() if pr_.stats else "",
+                }
+                for pr_ in capture.pairs
+            ],
+            "unchanged": len(capture.unchanged),
+            "skipped_reason": capture.skipped_reason,
+        },
+        "usage": neb.usage.to_dict(),
+    }
+    (run_dir / "meta.json").write_text(
+        _json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    try:
+        from .viewer import write_run_page
+
+        write_run_page(run_dir)
+    except Exception as e:  # noqa: BLE001 — dashboard is best-effort
+        log(f"WARN: dashboard render failed ({e})")
+
     _stage(log, 5, TOTAL, "publishing …")
     review_url = ""
     if post and owner and repo and number:
@@ -174,6 +226,7 @@ def review_worktrees(
         usage_line=usage_line,
         capture=capture,
         review=result,
+        page=(run_dir / "index.html") if (run_dir / "index.html").exists() else None,
     )
 
 
@@ -234,6 +287,8 @@ def review_pr(
             pr_title=pr.title, pr_body=pr.body,
             run_dir=run_dir, log=log, post=post,
             owner=owner, repo=repo, number=number, neb=neb,
+            base_label=f"{pr.base_ref}@{pr.base_sha[:7]}",
+            head_label=f"{pr.head_ref}@{pr.head_sha[:7]}",
         )
 
 
@@ -267,4 +322,6 @@ def review_local(
         base_wt, head_wt,
         pr_title=title, pr_body=body,
         run_dir=run_dir, log=log, post=False, neb=neb,
+        base_label=f"{base_ref}@{base_sha[:7]}",
+        head_label=f"{head_ref}@{head_sha[:7]}",
     )

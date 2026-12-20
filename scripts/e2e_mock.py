@@ -12,71 +12,16 @@ Requires: playwright chromium installed, no Docker needed (local executor).
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from proof.config import Settings  # noqa: E402
-from proof.nebius import UsageReport  # noqa: E402
 from proof.orchestrator import review_local  # noqa: E402
 
 
-class MockNebius:
-    """Stands in for NebiusClient: reads the measured stats out of the
-    prompt (proving the packet reached the model intact) and returns a
-    realistic structured review."""
-
-    def __init__(self) -> None:
-        self.usage = UsageReport(
-            model="nvidia/Nemotron-3.5-Super-VL (MOCK — offline e2e)"
-        )
-        self.usage.calls = 1
-        self.usage.input_tokens = 4200
-        self.usage.output_tokens = 650
-
-    def review(self, prompt: str, images=None, max_tokens: int = 8192) -> dict:
-        assert images, "e2e: no images reached the model packet"
-        measured = re.findall(r"measured pixel change [^\]\n]+", prompt)
-        print(f"  [mock] images in packet : {len(images)}")
-        print(f"  [mock] measured lines   : {len(measured)}")
-        for m in measured:
-            print(f"    · {m}")
-        mobile = next((m for m in measured if "%" in m and "floor" not in m), "n/a")
-        return {
-            "verdict": "request_changes",
-            "summary": (
-                "Tests pass, but the mobile screenshot pair shows the nav "
-                "overlapping the logo at 390px — a visual regression "
-                "invisible to the test suite."
-            ),
-            "issues": [
-                {
-                    "severity": "high",
-                    "title": "Nav overlaps logo on 390px viewport",
-                    "file": "styles.css",
-                    "evidence": f"HEAD mobile screenshot: {mobile}",
-                    "suggestion": "stack the header vertically at ≤640px "
-                    "instead of absolutely positioning .nav",
-                }
-            ],
-            "visual_regressions": [
-                {
-                    "route": "/",
-                    "viewport": "mobile",
-                    "description": "nav links render on top of the brand logo",
-                    "severity": "high",
-                    "confidence": 0.95,
-                }
-            ],
-            "tests_interpretation": (
-                "All structure tests passed — they assert elements exist, "
-                "not that the layout is correct. This is exactly the class "
-                "of bug screenshot evidence catches."
-            ),
-            "praise": ["Clean commit message describing intent"],
-        }
+from proof.mock import MockNebius  # noqa: E402  (kept for compatibility)
 
 
 def main() -> int:

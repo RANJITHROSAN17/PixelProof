@@ -109,11 +109,12 @@ def clone_repo(clone_url: str, dest: Path, token: str | None = None) -> None:
         import base64
 
         cred = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+        # keep argv[0]="git" once, insert only the -c option after it
         cmd = [
-            "git",
+            cmd[0],
             "-c",
             f"http.extraheader=AUTHORIZATION: basic {cred}",
-            *cmd,
+            *cmd[1:],
         ]
     _run(cmd)
 

@@ -1,6 +1,6 @@
-# Proof
+# PixelProof
 
-> ### The PR reviewer that runs your code — and *sees* it.
+> ### The PR reviewer that runs your code — and *sees* it. *(CLI: `proof`)*
 > Open a pull request. Proof installs it, tests it, boots it, **measures** what changed pixel-by-pixel, and posts an evidence-grounded review — powered by **Nebius Token Factory** running **NVIDIA Nemotron 3.5 Super VL**.
 
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)

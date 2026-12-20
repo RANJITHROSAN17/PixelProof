@@ -57,7 +57,7 @@ EOF
 
 say "4/4  next steps"
 cat <<EOF
-  • Enable GitHub Pages on '$REPO' (branch main, folder /landing) → hosted URL
+  • GitHub Actions deploys landing/ to Pages; set Settings → Pages → Source: GitHub Actions
   • Copy .github/workflows/proof.yml + examples/proof.toml into $DEMO_REPO
   • Add Actions secrets: NEBIUS_API_KEY, TAVILY_API_KEY (optional)
   • Record the demo video from docs/demo-script.md

@@ -243,6 +243,9 @@
     reviewModal.hidden = false;
     reviewForm.hidden = false;
     runProgress.hidden = true;
+    const liveResultEl = $("#liveResult");
+    if (liveResultEl) { liveResultEl.hidden = true; liveResultEl.innerHTML = ""; }
+    reviewModal.classList.remove("wide");
     progressBar.style.width = "10%";
     document.body.style.overflow = "hidden";
   }
@@ -255,34 +258,9 @@
   reviewModal.addEventListener("click", (event) => { if (event.target === reviewModal) closeReviewModal(); });
   reviewForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    reviewForm.hidden = true;
-    runProgress.hidden = false;
-    const steps = [
-      { width: 30, text: "Running the repository test suite…" },
-      { width: 58, text: "Capturing deterministic BASE and HEAD screenshots…" },
-      { width: 82, text: "Measuring pixel changes and filtering noise…" },
-      { width: 100, text: "Nemotron is grounding the final review…" }
-    ];
-    const items = $$(".run-progress li");
-    steps.forEach((step, index) => window.setTimeout(() => {
-      progressBar.style.width = `${step.width}%`;
-      progressCopy.textContent = step.text;
-      items.forEach((item, itemIndex) => {
-        item.classList.toggle("active", itemIndex === Math.min(index + 1, items.length - 1));
-        item.classList.toggle("done", itemIndex <= index);
-      });
-      if (index === steps.length - 1) {
-        store.set("pixelproof.lastReview", {
-          url: $("#prUrl").value,
-          executor: $("#executor").value,
-          completedAt: new Date().toISOString()
-        });
-        window.setTimeout(() => {
-          closeReviewModal();
-          toast("Review complete · evidence packet is ready");
-        }, 750);
-      }
-    }, 550 * (index + 1)));
+    // Live Mode: dispatch the real pipeline on GitHub Actions (see live.js).
+    if (window.__proofLive) window.__proofLive.startFromUrl();
+    else toast("Live Mode failed to load — refresh the page");
   });
 
   // Keyboard handling

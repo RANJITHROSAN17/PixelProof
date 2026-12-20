@@ -25,6 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="app.js" defer></script>
+  <script src="live.js" defer></script>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -87,7 +88,7 @@
 
         <p class="nav-label nav-spacer">Configure</p>
         <a class="nav-item" href="#guardrails" data-nav="Guardrails"><svg><use href="#i-shield"/></svg><span>Guardrails</span></a>
-        <a class="nav-item" href="#integrations" data-nav="Integrations"><svg><use href="#i-plug"/></svg><span>Integrations</span><em>2</em></a>
+        <a class="nav-item" href="#integrations" data-nav="Integrations" data-toast="Live Mode connects GitHub; Nebius & Tavily run inside Actions (see README)"><svg><use href="#i-plug"/></svg><span>Integrations</span><em>3</em></a>
       </nav>
 
       <div class="sidebar-foot">
@@ -118,6 +119,7 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button class="connect-btn" id="connectBtn" aria-label="GitHub connection for Live Mode"><i></i><span>Connect GitHub</span></button>
           <button class="command-trigger" id="commandTrigger" aria-label="Open command menu">
             <svg><use href="#i-search"/></svg><span>Search or jump to…</span><kbd>⌘ K</kbd>
           </button>
@@ -393,6 +395,21 @@ Ran 4 tests in 0.005s
         <h3>Building the evidence packet</h3><p id="progressCopy">Cloning repository and computing diff…</p>
         <div class="progress-track"><i id="progressBar"></i></div>
         <ul><li class="active">Repository cloned</li><li>Tests executed</li><li>Visuals captured</li><li>Nemotron review</li></ul>
+      </div>
+      <div class="live-result" id="liveResult" hidden></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="connectModal" role="dialog" aria-modal="true" aria-labelledby="connectTitle" hidden>
+    <div class="review-modal">
+      <header><span class="modal-brand"><span class="brand-mark tiny"><i></i><i></i><i></i><i></i></span></span><div><h2 id="connectTitle">Connect GitHub</h2><p>Live Mode dispatches the real PixelProof pipeline against your pull requests.</p></div><button class="icon-btn modal-close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
+      <div class="connect-body">
+        <p class="connect-note">Your token is stored <strong>only in this browser</strong> (localStorage) and is sent exclusively to <code>api.github.com</code> — never to any other host. The pipeline itself runs on GitHub Actions with its own secrets, so the Nebius key never reaches the browser.</p>
+        <label class="connect-label" for="patInput">Personal access token <span>classic or fine-grained · <code>repo</code> scope</span></label>
+        <div class="url-input"><svg><use href="#i-github"/></svg><input id="patInput" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false" /></div>
+        <a class="pat-help" href="https://github.com/settings/tokens/new?scopes=repo&description=PixelProof%20Live%20Mode" target="_blank" rel="noopener noreferrer">Create a token with repo scope →</a>
+        <div class="connect-account" id="connectAccount" hidden></div>
+        <footer><button type="button" class="btn secondary modal-close">Cancel</button><button type="button" class="btn primary" id="patConnectBtn"><svg><use href="#i-github"/></svg>Connect</button></footer>
       </div>
     </div>
   </div>

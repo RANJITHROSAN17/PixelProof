@@ -70,13 +70,20 @@ def push_artifacts(
 
         dest_root = wt / run_id
         urls: dict[Path, str] = {}
+        # base/head shots share filenames (shots/base/x.png vs shots/head/x.png)
+        # — publish under the parent dir name so they never overwrite.
+        used: set[str] = set()
         for f in files:
-            dest = dest_root / f.name
+            rel = f"{f.parent.name}/{f.name}"
+            if rel in used:
+                rel = f"{f.parent.name}/{len(used)}_{f.name}"
+            used.add(rel)
+            dest = dest_root / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(f.read_bytes())
             urls[f] = (
                 f"https://raw.githubusercontent.com/{owner}/{repo}/"
-                f"{branch}/{run_id}/{f.name}"
+                f"{branch}/{run_id}/{rel}"
             )
 
         _git(gh, wt, "add", "-A")

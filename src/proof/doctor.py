@@ -77,6 +77,13 @@ def run_checks(settings=None, demo_repo: Path | None = None) -> list[Check]:
         required=False,
     ))
     checks.append(Check(
+        "TAVILY_API_KEY (dependency advisories)",
+        bool(settings.tavily_api_key),
+        "app.tavily.com → API Keys → .env (enables the Tavily track)",
+        required=False,
+        detail="optional — advisory step skips without it",
+    ))
+    checks.append(Check(
         "docker daemon (untrusted-PR sandbox)",
         _docker_ok(),
         "install Docker, or set PROOF_EXECUTOR=local for trusted repos",

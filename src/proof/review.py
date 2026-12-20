@@ -67,6 +67,7 @@ def build_prompt(
     test_log: str,
     test_ok: bool,
     capture: CaptureReport,
+    advisories_text: str = "",
 ) -> str:
     files_line = ", ".join(
         f"{f['path']} (+{f['add']}/-{f['del']})" for f in diff.files[:40]
@@ -100,6 +101,9 @@ def build_prompt(
     elif capture.skipped_reason:
         parts.append(f"## Screenshots\n(skipped: {capture.skipped_reason})")
 
+    if advisories_text:
+        parts.append(advisories_text)
+
     parts.append(
         "Return your review as JSON matching exactly this schema:\n"
         + REVIEW_SCHEMA
@@ -123,8 +127,11 @@ def run_review(
     test_log: str,
     test_ok: bool,
     capture: CaptureReport,
+    advisories_text: str = "",
 ) -> dict[str, Any]:
-    prompt = build_prompt(pr_title, pr_body, diff, test_log, test_ok, capture)
+    prompt = build_prompt(
+        pr_title, pr_body, diff, test_log, test_ok, capture, advisories_text
+    )
     images = flatten_images(capture)
     return neb.review(prompt, images=images)
 
@@ -175,6 +182,19 @@ def render_markdown(result: dict[str, Any], usage_line: str = "") -> str:
 
     if result.get("tests_interpretation"):
         lines += ["#### 🧪 Test run", result["tests_interpretation"], ""]
+
+    adv = result.get("dependency_advisories") or []
+    if adv:
+        lines.append("#### 🔒 Dependency advisories (Tavily)")
+        for a in adv:
+            title = a.get("title", "")
+            url = a.get("url", "")
+            pkg = f"{a.get('package','')}@{a.get('version','')}"
+            lines.append(
+                f"- **{pkg}** — [{title}]({url})" if url
+                else f"- **{pkg}** — {title}"
+            )
+        lines.append("")
 
     praise = result.get("praise") or []
     if praise:

@@ -78,7 +78,7 @@ def review_worktrees(
     """
     if neb is None:
         settings.require_nebius()
-    TOTAL = 5
+    TOTAL = 6
     run_dir.mkdir(parents=True, exist_ok=True)
 
     _stage(log, 1, TOTAL, "computing diff …")
@@ -122,8 +122,40 @@ def review_worktrees(
     else:
         log(f"screenshots skipped — {capture.skipped_reason}")
 
+    # dependency advisory evidence (Tavily) — best-effort, never blocks
+    advisories_text = ""
+    adv_report = None
+    if settings.tavily_api_key:
+        _stage(log, 4, TOTAL, "checking changed dependencies via Tavily …")
+        try:
+            import json as _aj
+
+            from .advisories import advisories_to_prompt, fetch_advisories
+
+            adv_report = fetch_advisories(diff.patch, settings.tavily_api_key)
+            advisories_text = advisories_to_prompt(adv_report)
+            (run_dir / "advisories.json").write_text(
+                _aj.dumps(
+                    {
+                        "skipped_reason": adv_report.skipped_reason,
+                        "deps_checked": adv_report.deps_checked,
+                        "findings": [f.to_dict() for f in adv_report.findings],
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            if adv_report.findings:
+                log(f"Tavily: {len(adv_report.findings)} advisory finding(s)")
+            else:
+                log(f"Tavily: {adv_report.skipped_reason or 'no findings'}")
+        except Exception as e:  # noqa: BLE001
+            log(f"WARN: Tavily step failed ({e}) — continuing")
+            advisories_text = ""
+            adv_report = None
+
     _stage(
-        log, 4, TOTAL,
+        log, 5, TOTAL,
         "reviewing with Nemotron 3.5 Super VL on Nebius Token Factory …",
     )
     if neb is None:
@@ -133,8 +165,13 @@ def review_worktrees(
             model=settings.nebius_model,
         )
     result = run_review(
-        neb, pr_title, pr_body, diff, test_result.log, test_result.ok, capture
+        neb, pr_title, pr_body, diff, test_result.log, test_result.ok,
+        capture, advisories_text=advisories_text,
     )
+    if adv_report is not None and adv_report.findings:
+        result["dependency_advisories"] = [
+            f.to_dict() for f in adv_report.findings
+        ]
     usage_line = neb.usage.line()
     log(f"model: {usage_line}")
 
@@ -190,7 +227,7 @@ def review_worktrees(
     except Exception as e:  # noqa: BLE001 — dashboard is best-effort
         log(f"WARN: dashboard render failed ({e})")
 
-    _stage(log, 5, TOTAL, "publishing …")
+    _stage(log, 6, TOTAL, "publishing …")
     review_url = ""
     if post and owner and repo and number:
         settings.require_github()

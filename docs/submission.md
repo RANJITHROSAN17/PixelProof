@@ -51,7 +51,7 @@ proof review-local ../proof-demo-app --base main --head fix/mobile-nav  # live m
 
 - [x] **Nebius Token Factory** — core inference (required)
 - [x] **NVIDIA — Nemotron 3.5 Super VL** — review model (Best Use of NVIDIA track)
-- [ ] **Tavily** — *(if built: CVE lookup for changed dependencies in review evidence)*
+- [x] **Tavily** — Search endpoint: changed dependencies are extracted from the unified diff and queried for CVEs/advisories; findings render as a sourced "Dependency advisories" section and enter the model's evidence packet (`src/proof/advisories.py`). *Requires TAVILY_API_KEY — sign up at app.tavily.com ($25 Builder Program credits).*
 - [ ] **Composio** — *(if built: GitHub toolkit as review-posting transport)*
 
 ## Feedback questions (draft answers)

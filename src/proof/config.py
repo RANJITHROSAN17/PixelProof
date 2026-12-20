@@ -28,6 +28,9 @@ class Settings:
     # GitHub
     github_token: str
 
+    # Tavily (dependency advisory evidence — Best Use of Tavily)
+    tavily_api_key: str
+
     # Webhook server
     webhook_secret: str
     port: int
@@ -52,6 +55,7 @@ class Settings:
             + "/",
             nebius_model=_env("NEBIUS_MODEL", "nvidia/Nemotron-3.5-Super-VL"),
             github_token=_env("GITHUB_TOKEN"),
+            tavily_api_key=_env("TAVILY_API_KEY"),
             webhook_secret=_env("WEBHOOK_SECRET"),
             port=int(_env("PORT", "8080")),
             ssh_host=_env("PROOF_SSH_HOST"),

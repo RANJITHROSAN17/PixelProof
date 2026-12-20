@@ -19,6 +19,10 @@
 
 **Every existing AI reviewer misses the right image.** Proof measures an **18.25% pixel change** (bbox `0,8–390,844`), sends only that pair to Nemotron 3.5 Super VL, and posts a `request_changes` review with both screenshots as evidence — for **~$0.005**.
 
+![BASE vs HEAD flicker](docs/images/demo.gif)
+
+*Green tests both sides — only the measured pixels tell the truth.*
+
 ## How it works
 
 ```
@@ -50,6 +54,15 @@ Every claim in a Proof review must cite a diff line, a test result, or a **measu
 | Runs on your infra/CI | ❌ cloud | ❌ cloud | partial | ✅ laptop / CI / (Nebius VM) |
 
 Full research + honest limitations: [`docs/competitive-analysis.md`](docs/competitive-analysis.md).
+
+## Publish to GitHub
+
+```bash
+scripts/publish.sh                 # defaults: pixelproof + pixelproof-demo-app
+scripts/publish.sh my-repo my-demo # custom names
+```
+
+Prints exact commands (or drives `gh` if installed) for both repos, the demo PR, Pages, and Actions secrets.
 
 ## Quickstart
 
@@ -113,6 +126,7 @@ pip install -e ".[server]" && proof serve   # HMAC-verified, background reviews
 - **Cost transparency** — every review footer: model, calls, tokens in/out, **dollar cost**, elapsed seconds.
 - **Failure-is-evidence** — red tests become `tests_interpretation`; a server that won't boot degrades to diff+tests review; GitHub post failures save locally. The stage log always reaches 5/5.
 - **Three executors** — `local` (zero-dep quickstart), `docker` (untrusted code), `ssh` (Nebius AI Cloud VM, phase 2).
+- **Tavily dependency advisories** — when a PR touches dependencies, changed packages are extracted from the diff and checked against Tavily Search for CVEs/advisories; findings become a fourth evidence type the model can cite (`src/proof/advisories.py`, skips gracefully without `TAVILY_API_KEY`).
 
 ## Target repo configuration (`proof.toml`)
 
@@ -152,6 +166,7 @@ Real-run integration (`scripts/e2e_mock.py`, model mocked): tests green on the b
 proof/
 ├── src/proof/
 │   ├── nebius.py        # ⭐ the ONLY inference path — Nebius Token Factory
+│   ├── advisories.py    # Tavily CVE/advisory evidence for changed deps
 │   ├── pdiff.py         # measured pixel-diff pre-filter (false-positive killer)
 │   ├── orchestrator.py  # diff → tests → shots → measure → review → post
 │   ├── repo.py          # PR fetch, fork-safe refs, worktrees, diff
@@ -190,8 +205,8 @@ Companion demo repo: **`proof-demo-app`** (clean `main` + deliberately broken `f
 ## Roadmap
 
 - ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench
+- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — add `TAVILY_API_KEY` to activate
 - 🔜 Composio GitHub toolkit as review-posting transport (Best Use of Composio)
-- 🔜 Tavily CVE/advisory evidence for changed dependencies (Best Use of Tavily)
 - 🔜 Nebius AI Cloud SSH executor (both-products story)
 - 🔜 3-second scroll capture + axe-core accessibility evidence
 

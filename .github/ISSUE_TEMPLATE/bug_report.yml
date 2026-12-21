@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in Proof misbehaved — give us the evidence.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The observed behavior, including any error text verbatim.
+      placeholder: "The review posted but the status chip stayed hidden…"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Minimal steps, the repo/PR (if shareable), and the command or UI path used.
+      placeholder: |
+        1. Open <PR URL> in the workspace
+        2. Click Re-run review
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Run log excerpt, screenshot, or the Actions run URL. Proof is an evidence-first project — bugs need evidence too.
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "CLI proof 0.1.0 / Python 3.12 / ubuntu-latest — or browser + OS for workspace bugs"
+    validations:
+      required: false

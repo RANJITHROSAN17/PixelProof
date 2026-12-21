@@ -1,0 +1,27 @@
+name: Feature request
+description: Propose a capability that makes Proof more indispensable.
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What hurts today, and for whom (maintainer, reviewer, CI owner)?
+      placeholder: "Reviewers can't see dependency-advisory findings without opening the run log…"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The smallest version that would solve it, and where it would live (CLI, workflow, workspace).
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence it matters
+      description: Links to issues/PRs where this blocked someone, or a measurable outcome it would improve.
+    validations:
+      required: false

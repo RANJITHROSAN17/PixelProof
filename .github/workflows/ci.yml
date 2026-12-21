@@ -1,0 +1,56 @@
+# Flagship CI: the repo's own quality gates run on every push/PR.
+# Four suites, all deterministic and offline (mocked model, mocked GitHub API).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pyproject.toml') }}
+
+      - name: Install from source (dev extras)
+        run: pip install --quiet -e ".[dev]"
+
+      - name: Lint — real errors only (pyflakes tier)
+        run: |
+          pip install --quiet ruff
+          ruff check --select E9,F63,F7,F82 src tests scripts
+
+      - name: Unit + e2e suite (mocked model, offline)
+        run: python -m pytest tests -q
+
+      - name: Install Playwright browser
+        run: playwright install chromium --with-deps
+
+      - name: Landing views (53 checks)
+        run: python scripts/check_views.py
+
+      - name: Landing UI flows (59 checks)
+        run: python scripts/check_ui.py
+
+      - name: Full option audit (45 checks)
+        run: python scripts/check_audit.py

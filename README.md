@@ -3,10 +3,11 @@
 > ### The PR reviewer that runs your code — and *sees* it.
 > Open a pull request. PixelProof installs it, runs its tests, boots it, screenshots it, **measures** what changed pixel-by-pixel — then has **NVIDIA Nemotron 3.5 Super VL** on **Nebius Token Factory** post an evidence-grounded review. Every claim cites a diff line, a test result, or a measured screenshot difference. **≈$0.002 per review. No seats, no per-seat pricing.**
 
+[![CI](https://github.com/RANJITHROSAN17/PixelProof/actions/workflows/ci.yml/badge.svg)](https://github.com/RANJITHROSAN17/PixelProof/actions/workflows/ci.yml)
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)
 [![Live workspace](https://img.shields.io/badge/live-review%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
-[![Tests](https://img.shields.io/badge/tests-54%20passed-brightgreen)](#testing--results)
+[![Tests](https://img.shields.io/badge/tests-62%20passed-brightgreen)](#testing--results)
 [![Showcase runs](https://img.shields.io/badge/showcase%20runs-22%2F22%20green-brightgreen)](https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
@@ -164,11 +165,17 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 ## Testing & results
 
 ```bash
-pytest                                # 54 offline tests (pdiff, executors, prompt, viewer, notify, e2e)
+pytest                                # 62 offline tests (pdiff, executors, prompt, viewer, notify, status, e2e)
+python scripts/check_views.py         # landing views       53 checks
+python scripts/check_ui.py            # landing UI flows    59 checks
+python scripts/check_audit.py         # full option audit   45 checks
+ruff check --select E9,F63,F7,F82 src tests scripts   # real errors only
 python eval/gen_fixtures.py           # build ProofBench synthetic cases
 python eval/run.py --measure          # offline pre-filter metrics (no key needed)
 python eval/run.py --model            # live Nemotron metrics (uses your key)
 ```
+
+CI (`.github/workflows/ci.yml`) runs every one of those gates on each push and PR — the badge above is the same suite you run locally.
 
 | Check | Result |
 |---|---|

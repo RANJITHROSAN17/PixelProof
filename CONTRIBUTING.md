@@ -10,7 +10,11 @@ cd proof
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 playwright install chromium
-pytest                      # 28 tests, fully offline
+pytest                      # 62 tests, fully offline (incl. mocked-model e2e)
+python scripts/check_views.py  # landing views       53 checks
+python scripts/check_ui.py     # landing UI flows    59 checks
+python scripts/check_audit.py  # full option audit   45 checks
+ruff check --select E9,F63,F7,F82 src tests scripts  # real errors only
 python scripts/e2e_mock.py ../proof-demo-app   # full pipeline, model mocked
 ```
 
@@ -40,7 +44,11 @@ python scripts/e2e_mock.py ../proof-demo-app   # full pipeline, model mocked
 ## PR etiquette
 
 - Small, explainable PRs; link the issue.
-- `pytest` green; `ruff check src tests` if you use ruff.
+- **All four gates green** — CI (`.github/workflows/ci.yml`) runs them on
+  every PR: `pytest`, `scripts/check_views.py`, `scripts/check_ui.py`,
+  `scripts/check_audit.py`, plus the pyflakes-tier ruff check.
+- No fabricated data or UI: every surface renders real or honestly-labeled
+  content (snapshot/mock states must say so).
 - Don't commit `runs/`, `.env`, or screenshot artifacts.
 
 ## Reporting security issues

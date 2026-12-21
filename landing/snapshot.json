@@ -447,7 +447,8 @@
   "path": ".github/workflows/pixelproof.yml",
   "has_nebius": true,
   "has_tavily": true,
-  "checked_at": "2026-12-21T08:19:43Z",
-  "source": "raw.githubusercontent.com"
+  "checked_at": "2026-12-21T09:02:48Z",
+  "source": "raw.githubusercontent.com",
+  "has_composio": true
  }
 }

@@ -270,7 +270,9 @@
         const wf = snap.workflow_file;
         if (wf && wf.has_nebius != null) {
           return `# snapshot of ${wf.name} (checked ${wf.checked_at} via ${wf.source})\n` +
-            (wf.has_nebius ? "NEBIUS_API_KEY\n" : "") + (wf.has_tavily ? "TAVILY_API_KEY\n" : "");
+            (wf.has_nebius ? "NEBIUS_API_KEY\n" : "") +
+            (wf.has_tavily ? "TAVILY_API_KEY\n" : "") +
+            (wf.has_composio ? "COMPOSIO_API_KEY\n" : "");
         }
       } catch (_) { /* ignore */ }
       return null;

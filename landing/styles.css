@@ -55,6 +55,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 [hidden] { display: none !important; }
 ::selection { background: rgba(110,158,255,.32); color: #fff; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.skip-link { position: absolute; left: 8px; top: -52px; z-index: 300; padding: 10px 16px; background: var(--blue); color: #fff; border-radius: 0 0 8px 8px; font: 600 12px/1 var(--font); transition: top .15s; }
+.skip-link:focus { top: 0; }
 
 /* App chrome */
 .app-shell { min-height: 100vh; }

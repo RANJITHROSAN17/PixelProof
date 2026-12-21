@@ -74,8 +74,13 @@
   // ── Review tabs ──────────────────────────────────────────────────
   const tabButtons = $$('[role="tab"][data-tab]');
   const tabPanels = $$(".tab-panel");
+  tabButtons.forEach((b) => { b.tabIndex = b.getAttribute("aria-selected") === "true" ? 0 : -1; });
   function openTab(name, shouldScroll = false) {
-    tabButtons.forEach((button) => button.setAttribute("aria-selected", String(button.dataset.tab === name)));
+    tabButtons.forEach((button) => {
+      const selected = button.dataset.tab === name;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
     tabPanels.forEach((panel) => {
       const active = panel.id === `panel-${name}`;
       panel.classList.toggle("active", active);
@@ -87,6 +92,21 @@
   }
   window.__proofOpenTab = openTab;
   tabButtons.forEach((button) => button.addEventListener("click", () => openTab(button.dataset.tab)));
+  // APG tabs pattern: arrows move focus + select, Home/End jump.
+  tabButtons.forEach((button, index) => {
+    button.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = tabButtons[(index + 1) % tabButtons.length];
+      else if (event.key === "ArrowLeft") next = tabButtons[(index - 1 + tabButtons.length) % tabButtons.length];
+      else if (event.key === "Home") next = tabButtons[0];
+      else if (event.key === "End") next = tabButtons[tabButtons.length - 1];
+      if (next) {
+        event.preventDefault();
+        next.focus();
+        openTab(next.dataset.tab);
+      }
+    });
+  });
   $$("[data-tab-jump]").forEach((button) => button.addEventListener("click", (event) => {
     event.preventDefault();
     openTab(button.dataset.tabJump, true);
@@ -149,11 +169,31 @@
     }
   }));
 
+  // Shared focus trap — review modal, command palette, and (via
+  // window.__proofTrapFocus) the live.js connect modal.
+  window.__proofTrapFocus = function (container, event) {
+    const nodes = Array.from(container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter((n) => n.offsetParent !== null);
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      last.focus();
+      event.preventDefault();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      first.focus();
+      event.preventDefault();
+    }
+  };
+
   // ── New review modal ─────────────────────────────────────────────
   const reviewModal = $("#newReviewModal");
   const reviewForm = $("#reviewForm");
   const progressBar = $("#progressBar");
+  let modalReturnFocus = null;
   function openReviewModal() {
+    modalReturnFocus = document.activeElement;
     reviewModal.hidden = false;
     reviewForm.hidden = false;
     document.dispatchEvent(new CustomEvent("proof:review-open"));
@@ -163,10 +203,15 @@
     reviewModal.classList.remove("wide");
     progressBar.style.width = "10%";
     document.body.style.overflow = "hidden";
+    window.setTimeout(() => { const f = $("#prUrl"); if (f) f.focus(); }, 40);
   }
   function closeReviewModal() {
     reviewModal.hidden = true;
     document.body.style.overflow = "";
+    if (modalReturnFocus && document.contains(modalReturnFocus)) {
+      modalReturnFocus.focus();
+      modalReturnFocus = null;
+    }
   }
   $("#newReviewBtn").addEventListener("click", openReviewModal);
   $$(".modal-close", reviewModal).forEach((button) => button.addEventListener("click", closeReviewModal));
@@ -198,6 +243,11 @@
       else if (!reviewModal.hidden) closeReviewModal();
       else if (!lightbox.hidden) closeLightbox();
       else closeSidebar();
+    }
+    if (event.key === "Tab") {
+      if (!commandModal.hidden) window.__proofTrapFocus(commandModal, event);
+      else if (!reviewModal.hidden) window.__proofTrapFocus(reviewModal, event);
+      else if (lightbox && !lightbox.hidden) window.__proofTrapFocus(lightbox, event);
     }
   });
 })();

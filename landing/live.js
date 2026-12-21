@@ -37,6 +37,7 @@
     if (!region) return;
     const node = document.createElement("div");
     node.className = "toast" + (kind === "error" ? " error" : "");
+    if (kind === "error") node.setAttribute("role", "alert"); // assertive failures
     node.innerHTML = `<i><svg><use href="#${kind === "error" ? "i-x" : "i-check"}"/></svg></i><span>${esc(message)}</span>` +
       (action ? `<button type="button" class="toast-action">${esc(action.label)}</button>` : "");
     if (action) {
@@ -91,7 +92,9 @@
   const connectBtn = $("#connectBtn");
   const connectModal = $("#connectModal");
 
+  let connectReturnFocus = null;
   function openConnect() {
+    connectReturnFocus = document.activeElement;
     const account = $("#connectAccount");
     const input = $("#patInput");
     if (token.get() && state.user) {
@@ -124,6 +127,10 @@
   function closeConnect() {
     connectModal.hidden = true;
     if ($("#newReviewModal") && $("#newReviewModal").hidden) document.body.style.overflow = "";
+    if (connectReturnFocus && document.contains(connectReturnFocus)) {
+      connectReturnFocus.focus();
+      connectReturnFocus = null;
+    }
   }
 
   async function syncConnectUi() {
@@ -1045,6 +1052,9 @@
     }
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !connectModal.hidden) closeConnect();
+      if (event.key === "Tab" && !connectModal.hidden && window.__proofTrapFocus) {
+        window.__proofTrapFocus(connectModal, event);
+      }
     });
     // topbar run chip → jump back into the run or its result
     const runChip = $("#runChip");
@@ -1069,6 +1079,7 @@
       openConnect,
       gh,
       parseReview,
+      toast,
       refreshProofStatus: syncProofStatus,
       postReviewTo: async (slug, pr, event, body) => {
         const posted = await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {

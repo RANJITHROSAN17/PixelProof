@@ -3,10 +3,6 @@
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const store = {
-    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} },
-    get(key, fallback = null) { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch (_) { return fallback; } }
-  };
 
   // Toasts
   const toastRegion = $("#toastRegion");
@@ -20,9 +16,9 @@
       window.setTimeout(() => node.remove(), 220);
     }, 2700);
   }
-  $$('[data-toast]').forEach((el) => el.addEventListener("click", () => toast(el.dataset.toast)));
+  $$("[data-toast]").forEach((el) => el.addEventListener("click", () => toast(el.dataset.toast)));
 
-  // Sidebar drawer and navigation affordances
+  // Sidebar drawer
   const sidebar = $("#sidebar");
   const scrim = $("#sidebarScrim");
   function closeSidebar() {
@@ -35,6 +31,7 @@
   });
   $("#closeSidebar").addEventListener("click", closeSidebar);
   scrim.addEventListener("click", closeSidebar);
+
   // ── View switching (sidebar nav → app views) ─────────────────────
   const APP_VIEWS = ["Overview", "Repositories", "Metrics", "Guardrails", "Integrations"];
   function showView(section) {
@@ -50,9 +47,9 @@
       active ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
     });
     const crumbLast = $(".breadcrumbs span");
-    if (crumbLast) crumbLast.textContent = section === "Reviews" ? "PR #482" : section;
-    const crumbRepo = $('.breadcrumbs a[href="#acme-web"]');
-    if (crumbRepo) crumbRepo.textContent = section === "Reviews" ? "acme-web" : "Workspace";
+    if (crumbLast && isView) crumbLast.textContent = section;
+    const crumbRepo = $("#crumbRepo");
+    if (crumbRepo && isView) crumbRepo.textContent = "Workspace";
     if (window.__proofViews) window.__proofViews.onShow(section);
     try {
       history.replaceState(null, "", section === "Reviews" ? "#reviews" : `#${section.toLowerCase()}`);
@@ -64,19 +61,17 @@
     event.preventDefault();
     showView(item.dataset.nav);
   }));
-  // breadcrumbs mirror the same routing
   $$(".breadcrumbs a").forEach((crumb) => crumb.addEventListener("click", (event) => {
     const target = (crumb.getAttribute("href") || "").replace("#", "");
     event.preventDefault();
     if (target === "repositories") showView("Repositories");
     else showView("Reviews");
   }));
-  // initial route from hash
   const initialHash = location.hash.replace("#", "").toLowerCase();
   const hashView = { overview: "Overview", repositories: "Repositories", metrics: "Metrics", guardrails: "Guardrails", integrations: "Integrations" }[initialHash];
   if (hashView) showView(hashView);
 
-  // Review tabs
+  // ── Review tabs ──────────────────────────────────────────────────
   const tabButtons = $$('[role="tab"][data-tab]');
   const tabPanels = $$(".tab-panel");
   function openTab(name, shouldScroll = false) {
@@ -87,133 +82,23 @@
       panel.hidden = !active;
     });
     if (shouldScroll) $(".section-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+    // lazy-fill the code tab the first time it opens
+    if (name === "changes" && window.__proofWorkspace) window.__proofWorkspace.refreshFiles();
   }
+  window.__proofOpenTab = openTab;
   tabButtons.forEach((button) => button.addEventListener("click", () => openTab(button.dataset.tab)));
-  $$('[data-tab-jump]').forEach((button) => button.addEventListener("click", (event) => {
+  $$("[data-tab-jump]").forEach((button) => button.addEventListener("click", (event) => {
     event.preventDefault();
     openTab(button.dataset.tabJump, true);
   }));
 
-  // Evidence viewport and compare modes
-  const stage = $("#evidenceStage");
-  const baseImage = $("#baseImage");
-  const headImage = $("#headImage");
-  const overlayBase = $("#overlayBase");
-  const overlayHeadImage = $("#overlayHeadImage");
-  const diffBadge = $("#diffBadge");
-  const changedPixels = $("#changedPixels");
-  const totalPixels = $("#totalPixels");
-  const viewportData = {
-    mobile: {
-      base: "assets/base-mobile.png", head: "assets/head-mobile.png",
-      changed: "18.25% changed", pixels: "60,109", total: "329,160"
-    },
-    desktop: {
-      base: "assets/base-desktop.png", head: "assets/head-desktop.png",
-      changed: "0.00% stable", pixels: "0", total: "921,600"
-    }
-  };
-  $$('[data-viewport]').forEach((button) => button.addEventListener("click", () => {
-    $$('[data-viewport]').forEach((item) => item.classList.toggle("active", item === button));
-    const data = viewportData[button.dataset.viewport];
-    [baseImage, overlayBase].forEach((img) => { img.src = data.base; });
-    [headImage, overlayHeadImage].forEach((img) => { img.src = data.head; });
-    diffBadge.textContent = data.changed;
-    diffBadge.style.background = button.dataset.viewport === "desktop" ? "rgba(34,140,102,.92)" : "rgba(222,54,73,.92)";
-    changedPixels.textContent = data.pixels;
-    totalPixels.textContent = data.total;
-    toast(button.dataset.viewport === "desktop" ? "Desktop capture is pixel-stable" : "Showing the blocking mobile regression");
-  }));
-
-  const overlayControl = $("#overlayControl");
-  $$('[data-view]').forEach((button) => button.addEventListener("click", () => {
-    $$('[data-view]').forEach((item) => item.classList.toggle("active", item === button));
-    stage.dataset.mode = button.dataset.view;
-    overlayControl.classList.toggle("visible", button.dataset.view === "overlay");
-  }));
-
-  const compareRange = $("#compareRange");
-  const overlayHead = $("#overlayHead");
-  const compareHandle = $("#compareHandle");
-  function setComparePosition(value) {
-    overlayHead.style.width = `${value}%`;
-    compareHandle.style.left = `${value}%`;
-  }
-  compareRange.addEventListener("input", () => setComparePosition(compareRange.value));
-
-  // Clipboard helpers
-  async function copyText(text, successMessage) {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (_) {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand("copy");
-      area.remove();
-    }
-    toast(successMessage);
-  }
-  $("#shareBtn").addEventListener("click", () => copyText(window.location.href, "Review link copied"));
-  $("#copyEvidence").addEventListener("click", () => copyText(`${window.location.href}#visual-evidence`, "Evidence link copied"));
-  $("#copyPatch").addEventListener("click", () => copyText("styles.css:118\n+ .nav { position: absolute; top: 14px; left: 18px; }\n+ .logo { position: relative; z-index: 0; }", "Patch copied"));
-  $("#copyLog").addEventListener("click", () => copyText("Ran 4 tests in 0.005s\nOK\n⚠ Tests pass, but they assert structure—not visual layout.", "Test log copied"));
-
-  // Evidence lightbox
+  // ── Evidence lightbox (open handled by workspace with real images) ─
   const lightbox = $("#evidenceLightbox");
-  $("#expandEvidence").addEventListener("click", () => { lightbox.hidden = false; document.body.style.overflow = "hidden"; });
   $(".lightbox-close").addEventListener("click", closeLightbox);
   lightbox.addEventListener("click", (event) => { if (event.target === lightbox) closeLightbox(); });
   function closeLightbox() { lightbox.hidden = true; document.body.style.overflow = ""; }
 
-  // Review decision and post action
-  let currentDecision = "request";
-  $$("[data-decision]").forEach((button) => button.addEventListener("click", () => {
-    currentDecision = button.dataset.decision;
-    store.set("pixelproof.review.482.decision", currentDecision);
-    $$("[data-decision]").forEach((item) => {
-      const selected = item === button;
-      item.classList.toggle("selected", selected);
-      item.setAttribute("aria-checked", String(selected));
-    });
-    const post = $("#postReview");
-    const labels = { approve: "Approve on GitHub", comment: "Post comment to GitHub", request: "Post review to GitHub" };
-    post.lastChild.textContent = labels[currentDecision];
-  }));
-  const savedDecision = store.get("pixelproof.review.482.decision", "request");
-  const savedDecisionButton = $(`[data-decision="${savedDecision}"]`);
-  if (savedDecisionButton) savedDecisionButton.click();
-
-  $("#postReview").addEventListener("click", () => {
-    // Honest behavior: the workspace PR (#482 acme-web) is demo data and has no
-    // real repo behind it — never fake a GitHub post. Route to the live path.
-    const liveApi = window.__proofLive;
-    if (liveApi && liveApi.hasLiveReview && liveApi.hasLiveReview()) {
-      toast("Demo PR — post your decision from the live review's result panel");
-    } else if (liveApi && liveApi.isConnected && liveApi.isConnected()) {
-      toast("Demo workspace — run a live review first, then post the real decision");
-    } else {
-      toast("Demo PR — connect GitHub and run a live review to post a real decision");
-    }
-  });
-
-  // Re-run flow — routes into the REAL pipeline (Live Mode). No fake runs.
-  const rerunButton = $("#rerunBtn");
-  function rerunReview() {
-    if (window.__proofLive && window.__proofLive.startFromUrl) {
-      // startFromUrl opens the review modal, connects first if needed,
-      // dispatches the workflow and streams the live run.
-      window.__proofLive.startFromUrl();
-    } else {
-      toast("Live Mode failed to load — refresh the page");
-    }
-  }
-  rerunButton.addEventListener("click", rerunReview);
-
-  // Command menu
+  // ── Command menu ─────────────────────────────────────────────────
   const commandModal = $("#commandModal");
   const commandInput = $("#commandInput");
   function openCommand() {
@@ -240,22 +125,32 @@
     const command = button.dataset.command;
     closeCommand();
     if (command === "new") openReviewModal();
-    else if (command === "rerun") rerunReview();
-    else if (command === "evidence") { showView("Reviews"); openTab("review", true); window.setTimeout(() => $(".visual-card").scrollIntoView({ behavior: "smooth", block: "center" }), 250); }
-    else if (command === "toast") toast("storefront PR #91 is demo history — run a live review for real results");
-    else toast("Review #482 is already open");
+    else if (command === "rerun") {
+      const rerun = $("#rerunBtn");
+      if (rerun) rerun.click();
+      else toast("No review loaded yet");
+    } else if (command === "evidence") {
+      showView("Reviews");
+      openTab("review", true);
+      window.setTimeout(() => {
+        const card = $(".visual-card");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        else toast("This review posted no screenshot pairs");
+      }, 250);
+    } else if (command === "current") showView("Reviews");
+    else if (command === "runs") {
+      window.open("https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions", "_blank", "noopener");
+    }
   }));
 
-  // New review modal with a realistic staged run
+  // ── New review modal ─────────────────────────────────────────────
   const reviewModal = $("#newReviewModal");
   const reviewForm = $("#reviewForm");
-  const runProgress = $("#runProgress");
   const progressBar = $("#progressBar");
-  const progressCopy = $("#progressCopy");
   function openReviewModal() {
     reviewModal.hidden = false;
     reviewForm.hidden = false;
-    runProgress.hidden = true;
+    $("#runProgress").hidden = true;
     const liveResultEl = $("#liveResult");
     if (liveResultEl) { liveResultEl.hidden = true; liveResultEl.innerHTML = ""; }
     reviewModal.classList.remove("wide");
@@ -271,12 +166,21 @@
   reviewModal.addEventListener("click", (event) => { if (event.target === reviewModal) closeReviewModal(); });
   reviewForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    // Live Mode: dispatch the real pipeline on GitHub Actions (see live.js).
     if (window.__proofLive) window.__proofLive.startFromUrl();
     else toast("Live Mode failed to load — refresh the page");
   });
 
-  // Keyboard handling
+  // ── Connection shortcuts (account affordances are real) ──────────
+  const openConnect = () => {
+    if (window.__proofLive && window.__proofLive.openConnect) window.__proofLive.openConnect();
+    else toast("Live Mode failed to load — refresh the page");
+  };
+  const accountBtn = $("#accountBtn");
+  if (accountBtn) accountBtn.addEventListener("click", openConnect);
+  const miniAvatar = $("#miniAvatar");
+  if (miniAvatar) miniAvatar.addEventListener("click", openConnect);
+
+  // ── Keyboard ─────────────────────────────────────────────────────
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();

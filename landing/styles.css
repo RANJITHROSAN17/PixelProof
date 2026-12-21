@@ -913,3 +913,24 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
   .breadcrumbs a:not(:last-of-type), .breadcrumbs svg { display: none; }
   .breadcrumbs { font-size: 9px; }
 }
+
+/* ── real-data rendering states ─────────────────────────────────── */
+.status-badge.success { color: var(--green); background: var(--green-soft); border: 1px solid rgba(83,223,165,.2); }
+.status-badge.warning { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(232,173,85,.2); }
+.status-badge.neutral { color: var(--purple); background: var(--purple-soft); border: 1px solid rgba(167,139,250,.2); }
+.verdict-icon.pass { color: var(--green); background: var(--green-soft); border-color: rgba(83,223,165,.2); }
+.verdict-icon.warn { color: var(--amber); background: var(--amber-soft); border-color: rgba(232,173,85,.2); }
+.verdict-icon.neutral { color: var(--purple); background: var(--purple-soft); border-color: rgba(167,139,250,.2); }
+.severity.medium { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(232,173,85,.18); }
+.severity.low { color: var(--purple); background: var(--purple-soft); border: 1px solid rgba(167,139,250,.18); }
+.severity.note { color: var(--muted, #8b94a7); background: rgba(139,148,167,.1); border: 1px solid rgba(139,148,167,.2); }
+.live-pill.public { color: #6e9eff; background: rgba(110,158,255,.1); border-color: rgba(110,158,255,.25); }
+.live-pill.snapshot { color: var(--amber); background: var(--amber-soft); border-color: rgba(232,173,85,.25); }
+.mode-chip.public { color: #6e9eff; background: rgba(110,158,255,.1); border-color: rgba(110,158,255,.35); }
+.guard-src { display: inline-block; margin-left: 8px; font: 500 9px/1 var(--mono); color: var(--blue, #6e9eff); opacity: .85; }
+.guard-src:hover { opacity: 1; text-decoration: underline; }
+.issue-file { font: 500 9px/1 var(--mono); color: var(--purple); background: var(--purple-soft); padding: 3px 6px; border-radius: 4px; margin-left: 8px; }
+.repo-act .btn { white-space: nowrap; }
+.system-status i.warn { background: var(--amber); }
+.signal-badge.high { color: var(--red); background: var(--red-soft); }
+.signal-badge.pass { color: var(--green); background: var(--green-soft); }

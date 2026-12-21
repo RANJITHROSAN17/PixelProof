@@ -1,0 +1,453 @@
+{
+ "fetched_at": "2026-12-21T07:53:20Z",
+ "source": "api.github.com \u00b7 RANJITHROSAN17/pixelproof-demo-app",
+ "repo": {
+  "full_name": "RANJITHROSAN17/pixelproof-demo-app",
+  "default_branch": "main",
+  "description": "Companion demo app for PixelProof (visual AI PR reviewer) \u2014 tests green, mobile nav broken",
+  "stargazers_count": 0,
+  "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app",
+  "updated_at": "2026-12-20T20:28:29Z"
+ },
+ "prs": [
+  {
+   "number": 3,
+   "state": "closed",
+   "title": "chore: pin runtime dependencies and accent the hero heading",
+   "user": "RANJITHROSAN17",
+   "head": "feat/runtime-dependencies",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3",
+   "updated_at": "2026-12-21T07:07:11Z",
+   "merged": true
+  },
+  {
+   "number": 5,
+   "state": "open",
+   "title": "chore(deps): bump requests from 2.32.0 to 2.33.0",
+   "user": "dependabot[bot]",
+   "head": "dependabot/pip/requests-2.33.0",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/5",
+   "updated_at": "2026-12-21T07:03:34Z",
+   "merged": false
+  },
+  {
+   "number": 4,
+   "state": "open",
+   "title": "chore(deps): bump flask from 3.0.3 to 3.1.3",
+   "user": "dependabot[bot]",
+   "head": "dependabot/pip/flask-3.1.3",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/4",
+   "updated_at": "2026-12-21T07:03:29Z",
+   "merged": false
+  },
+  {
+   "number": 2,
+   "state": "closed",
+   "title": "fix(mobile): responsive navigation without a hamburger",
+   "user": "RANJITHROSAN17",
+   "head": "fix/mobile-nav",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2",
+   "updated_at": "2026-12-20T19:28:26Z",
+   "merged": true
+  },
+  {
+   "number": 1,
+   "state": "closed",
+   "title": "fix(mobile): responsive navigation bar",
+   "user": "RANJITHROSAN17",
+   "head": "fix/mobile-nav",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/1",
+   "updated_at": "2026-12-20T19:07:52Z",
+   "merged": true
+  }
+ ],
+ "open_count": 2,
+ "runs": [
+  {
+   "run_number": 11,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-21T07:05:48Z",
+   "updated_at": "2026-12-21T07:07:14Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50748295750",
+   "id": 50748295750
+  },
+  {
+   "run_number": 10,
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "pull_request",
+   "created_at": "2026-12-21T07:03:38Z",
+   "updated_at": "2026-12-21T07:04:20Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50747987666",
+   "id": 50747987666
+  },
+  {
+   "run_number": 9,
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "pull_request",
+   "created_at": "2026-12-21T07:03:33Z",
+   "updated_at": "2026-12-21T07:04:13Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50747976350",
+   "id": 50747976350
+  },
+  {
+   "run_number": 2,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "dynamic",
+   "created_at": "2026-12-21T07:02:38Z",
+   "updated_at": "2026-12-21T07:03:29Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50747854070",
+   "id": 50747854070
+  },
+  {
+   "run_number": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "dynamic",
+   "created_at": "2026-12-21T07:02:36Z",
+   "updated_at": "2026-12-21T07:03:34Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50747849319",
+   "id": 50747849319
+  },
+  {
+   "run_number": 1,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "dynamic",
+   "created_at": "2026-12-21T07:01:32Z",
+   "updated_at": "2026-12-21T07:02:19Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50747703069",
+   "id": 50747703069
+  },
+  {
+   "run_number": 8,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T19:57:45Z",
+   "updated_at": "2026-12-20T19:58:37Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50672691903",
+   "id": 50672691903
+  },
+  {
+   "run_number": 7,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "pull_request",
+   "created_at": "2026-12-20T19:57:37Z",
+   "updated_at": "2026-12-20T19:58:38Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50672678728",
+   "id": 50672678728
+  },
+  {
+   "run_number": 6,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T19:07:04Z",
+   "updated_at": "2026-12-20T19:07:55Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50667394464",
+   "id": 50667394464
+  },
+  {
+   "run_number": 5,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T19:04:11Z",
+   "updated_at": "2026-12-20T19:05:20Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50667077100",
+   "id": 50667077100
+  },
+  {
+   "run_number": 4,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T18:57:28Z",
+   "updated_at": "2026-12-20T18:58:32Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50666345414",
+   "id": 50666345414
+  },
+  {
+   "run_number": 3,
+   "status": "completed",
+   "conclusion": "success",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T18:44:17Z",
+   "updated_at": "2026-12-20T18:45:17Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50664957566",
+   "id": 50664957566
+  },
+  {
+   "run_number": 2,
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T18:36:48Z",
+   "updated_at": "2026-12-20T18:37:27Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50664165107",
+   "id": 50664165107
+  },
+  {
+   "run_number": 1,
+   "status": "completed",
+   "conclusion": "failure",
+   "event": "workflow_dispatch",
+   "created_at": "2026-12-20T18:34:21Z",
+   "updated_at": "2026-12-20T18:34:44Z",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50663906509",
+   "id": 50663906509
+  }
+ ],
+ "runs_total": 14,
+ "review": {
+  "slug": "RANJITHROSAN17/pixelproof-demo-app",
+  "pr": 3,
+  "pr_meta": {
+   "number": 3,
+   "state": "closed",
+   "title": "chore: pin runtime dependencies and accent the hero heading",
+   "user": "RANJITHROSAN17",
+   "head": "feat/runtime-dependencies",
+   "base": "main",
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3",
+   "updated_at": "2026-12-21T07:07:11Z",
+   "merged": true
+  },
+  "comment": {
+   "body": "### \u26d4 Proof requests changes\n\nThe PR adds a requirements.txt pinning requests 2.32.0 and flask 3.0.3, plus a minor hero heading color accent. Tests pass, but flask 3.0.3 carries a known vulnerability fixed in 3.1.3, so pinning the unpatched version introduces a security risk that must be addressed before merging.\n\n#### Issues\n- \ud83d\udd34 **Upgrade flask to a patched version** \u2014 high `requirements.txt`\n  - Evidence: requirements.txt pins flask==3.0.3; dependency advisories report 1 vulnerability in flask 3.0.3 with highest severity 4.3, fixed in 3.1.3\n  - Fix: Change flask==3.0.3 to flask>=3.1.3 or flask==3.1.3\n\n#### \ud83d\udc40 Visual regressions\n- **/** \u00b7 desktop \u2014 Hero heading color changed to #6c7cff; 1.17% pixel change in heading region (bbox 30,170 to 813,206) (confidence 95%)\n- **/** \u00b7 mobile \u2014 Hero heading color changed to #6c7cff; 1.59% pixel change in heading region (bbox 29,372 to 309,426) (confidence 95%)\n\n#### \ud83e\uddea Test run\nThe test run passes (4 tests, exit 0), but the install step notes 'stdlib only', so the suite does not exercise the newly added Flask or requests dependencies. Passing tests prove no regression in existing standard-library logic, not that the pinned dependencies are safe or that the CSS change renders as intended.\n\n#### \ud83d\udd12 Dependency advisories (Tavily)\n- **requests@2.32.0** \u2014 [CVE-2024-35195 : Requests is a HTTP library. Prior to 2.32.0, when making requests through a Requ](https://www.cvedetails.com/cve/CVE-2024-35195)\n- **requests@2.32.0** \u2014 [CVE-2024-35195: psf requests (MEDIUM CVSS 5.6) \u2014 Fix: Upgrade to 2.32.0 | RiSec](https://www.realinfosec.net/cve/CVE-2024-35195)\n- **requests@2.32.0** \u2014 [Google: dev-python/requests: security update to 18244.85.49<!-- --> | Tenable\u00ae](https://www.tenable.com/plugins/container-security/451869)\n- **flask@3.0.3** \u2014 [flask-3.0.3-py3-none-any.whl: 1 vulnerabilities (highest severity is: 4.3) \u00b7 Issue #6561 \u00b7 opensearch-project/data-prepper \u00b7 GitHub](https://github.com/opensearch-project/data-prepper/issues/6561)\n- **flask@3.0.3** \u2014 [Is flask 3.0 vulnerable? Yes, 1 advisory, fixed in 3.1.3 (PyPI) | NPMscan](https://npmscan.io/package/pypi/flask@3.0)\n- **flask@3.0.3** \u2014 [Flask 3.0.3: 1 known vulnerability, fixed in 3.1.3 | StackPrism](https://stackprism.ai/pypi/flask/3.0.3)\n\n#### \ud83d\udc4d What's good\n- Minimal, focused diff with explicitly pinned dependency versions and a contained visual change.\n\n---\n_Proof \u00b7 nvidia/Nemotron-3.5-Super-VL: 1 call(s), 3954 in / 2671 out tokens, ~$0.0036, 7.0s_\n#### Evidence screenshots (BASE \u2192 HEAD)\n\n**/ \u00b7 mobile** \u2014 measured pixel change 1.59% of 390\u00d7844px, changed region bbox=(29,372)\u2013(309,426)\n![base](https://raw.githubusercontent.com/RANJITHROSAN17/pixelproof-demo-app/proof-artifacts/20261221-070651-8310f7/base/root__mobile.png)\n![head](https://raw.githubusercontent.com/RANJITHROSAN17/pixelproof-demo-app/proof-artifacts/20261221-070651-8310f7/head/root__mobile.png)\n\n**/ \u00b7 desktop** \u2014 measured pixel change 1.17% of 1280\u00d7800px, changed region bbox=(30,170)\u2013(813,206)\n![base](https://raw.githubusercontent.com/RANJITHROSAN17/pixelproof-demo-app/proof-artifacts/20261221-070651-8310f7/base/root__desktop.png)\n![head](https://raw.githubusercontent.com/RANJITHROSAN17/pixelproof-demo-app/proof-artifacts/20261221-070651-8310f7/head/root__desktop.png)\n",
+   "at": "2026-12-21T07:07:11Z",
+   "url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3#pullrequestreview-6436132060",
+   "user": "github-actions[bot]",
+   "state": "CHANGES_REQUESTED"
+  },
+  "run": {
+   "id": 50748295750,
+   "run_number": 11,
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions/runs/50748295750",
+   "conclusion": "success",
+   "status": "completed",
+   "created_at": "2026-12-21T07:05:48Z",
+   "updated_at": "2026-12-21T07:07:14Z",
+   "event": "workflow_dispatch"
+  },
+  "jobs": [
+   {
+    "name": "proof",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-21T07:06:06Z",
+    "completed_at": "2026-12-21T07:07:13Z",
+    "steps": [
+     {
+      "name": "Set up job",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-21T07:06:07Z",
+      "completed_at": "2026-12-21T07:06:08Z"
+     },
+     {
+      "name": "Set up Python",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-21T07:06:08Z",
+      "completed_at": "2026-12-21T07:06:09Z"
+     },
+     {
+      "name": "Install PixelProof from source",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-21T07:06:09Z",
+      "completed_at": "2026-12-21T07:06:20Z"
+     },
+     {
+      "name": "Install Playwright browser",
+      "conclusion": "success",
+      "number": 4,
+      "started_at": "2026-12-21T07:06:20Z",
+      "completed_at": "2026-12-21T07:06:50Z"
+     },
+     {
+      "name": "Run PixelProof review",
+      "conclusion": "success",
+      "number": 5,
+      "started_at": "2026-12-21T07:06:50Z",
+      "completed_at": "2026-12-21T07:07:11Z"
+     },
+     {
+      "name": "Post Set up Python",
+      "conclusion": "success",
+      "number": 10,
+      "started_at": "2026-12-21T07:07:11Z",
+      "completed_at": "2026-12-21T07:07:12Z"
+     },
+     {
+      "name": "Complete job",
+      "conclusion": "success",
+      "number": 11,
+      "started_at": "2026-12-21T07:07:12Z",
+      "completed_at": "2026-12-21T07:07:12Z"
+     }
+    ]
+   }
+  ],
+  "files": [
+   {
+    "filename": "requirements.txt",
+    "additions": 3,
+    "deletions": 0,
+    "changes": 3,
+    "patch": "@@ -0,0 +1,3 @@\n+# runtime dependencies\n+requests==2.32.0\n+flask==3.0.3",
+    "status": "added"
+   },
+   {
+    "filename": "styles.css",
+    "additions": 1,
+    "deletions": 0,
+    "changes": 1,
+    "patch": "@@ -300,6 +300,7 @@ body {\n   letter-spacing: -0.8px;\n   line-height: 1.2;\n   margin-bottom: 8px;\n+  color: #6c7cff;\n }\n \n .hero p {",
+    "status": "modified"
+   }
+  ]
+ },
+ "repos": [
+  {
+   "full_name": "RANJITHROSAN17/pixelproof-demo-app",
+   "name": "pixelproof-demo-app",
+   "description": "Companion demo app for PixelProof (visual AI PR reviewer) \u2014 tests green, mobile nav broken",
+   "language": "HTML",
+   "stargazers_count": 0,
+   "updated_at": "2026-12-20T20:28:29Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/pixelproof-demo-app"
+  },
+  {
+   "full_name": "RANJITHROSAN17/PixelProof",
+   "name": "PixelProof",
+   "description": "Proof \u2014 the PR reviewer that runs your code and sees it. Runs, tests & screenshots every PR, measures pixel diffs, reviews with NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory",
+   "language": "Python",
+   "stargazers_count": 0,
+   "updated_at": "2026-12-20T17:40:42Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/PixelProof"
+  },
+  {
+   "full_name": "RANJITHROSAN17/ayaskant-kalpa-2026",
+   "name": "ayaskant-kalpa-2026",
+   "description": "Navigation that keeps its bearings when the sky lies.",
+   "language": "Python",
+   "stargazers_count": 1,
+   "updated_at": "2026-12-09T22:07:57Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/ayaskant-kalpa-2026"
+  },
+  {
+   "full_name": "RANJITHROSAN17/Wrytrove",
+   "name": "Wrytrove",
+   "description": "A calm, open-source Windows text and code editor with optional local AI suggestions.",
+   "language": "TypeScript",
+   "stargazers_count": 3,
+   "updated_at": "2026-11-28T15:45:53Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/Wrytrove"
+  },
+  {
+   "full_name": "RANJITHROSAN17/ClinicLoop",
+   "name": "ClinicLoop",
+   "description": "AI-powered clinic receptionist that books, reschedules, and cancels appointments through natural phone conversations, automatically filling cancelled slots via SMS waitlist recovery. Built with Twilio ConversationRelay, Google Gemini, TypeScript, and SQLite.",
+   "language": "TypeScript",
+   "stargazers_count": 1,
+   "updated_at": "2026-12-12T07:20:01Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/ClinicLoop"
+  },
+  {
+   "full_name": "RANJITHROSAN17/interactup-nexus-redesign",
+   "name": "interactup-nexus-redesign",
+   "description": "A bold, responsive redesign of InteractUp\u2019s website for the InteractUp Nexus National Hackathon 2026 \u2014 built with React, Vite, Tailwind CSS, and Framer Motion. Concept: \u201cOne community. Four doors.",
+   "language": "JavaScript",
+   "stargazers_count": 0,
+   "updated_at": "2026-12-10T13:04:18Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/interactup-nexus-redesign"
+  },
+  {
+   "full_name": "RANJITHROSAN17/FleetMedic",
+   "name": "FleetMedic",
+   "description": "Evidence-backed incident response for managed service providers",
+   "language": "Python",
+   "stargazers_count": 0,
+   "updated_at": "2026-12-10T05:37:54Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/FleetMedic"
+  },
+  {
+   "full_name": "RANJITHROSAN17/RANJITHROSAN17",
+   "name": "RANJITHROSAN17",
+   "description": "Dynamic GitHub profile \u2014 auto-updated daily: ML & computer-vision projects and open-source contributions by organisation.",
+   "language": null,
+   "stargazers_count": 5,
+   "updated_at": "2026-11-05T20:21:50Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/RANJITHROSAN17"
+  },
+  {
+   "full_name": "RANJITHROSAN17/cardiolens-3d-risk",
+   "name": "cardiolens-3d-risk",
+   "description": "Research-only 3D coronary visualisation: interactive three.js schematic + scikit-learn baseline served from FastAPI, with a model card and documented limits. Not for clinical use.",
+   "language": "JavaScript",
+   "stargazers_count": 3,
+   "updated_at": "2026-11-30T18:03:12Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/cardiolens-3d-risk"
+  },
+  {
+   "full_name": "RANJITHROSAN17/Vexar-MCP",
+   "name": "Vexar-MCP",
+   "description": "Security, schema and token-cost checks for MCP servers and AI agent tools. Static analysis that never runs your code, with policy gates for CI, SARIF, and a deliberate 'n/a' when a scan could not read your files.",
+   "language": "Python",
+   "stargazers_count": 3,
+   "updated_at": "2026-11-14T09:45:30Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/Vexar-MCP"
+  },
+  {
+   "full_name": "RANJITHROSAN17/dsa-mastery-plan-2026",
+   "name": "dsa-mastery-plan-2026",
+   "description": "150-day, pattern-first DSA roadmap: 466 verified free LeetCode problems, 33 pattern playbooks, a 6-week fast track and a browser-only progress tracker.",
+   "language": "JavaScript",
+   "stargazers_count": 4,
+   "updated_at": "2026-11-02T16:38:57Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/dsa-mastery-plan-2026"
+  },
+  {
+   "full_name": "RANJITHROSAN17/vexar-autofix",
+   "name": "vexar-autofix",
+   "description": "Reviewable MCP security patch proposals, checked by a pinned scanner, patch audits and target tests. Offline mock rehearsal or optional Nebius/Nemotron inference.",
+   "language": "Python",
+   "stargazers_count": 3,
+   "updated_at": "2026-11-02T20:17:32Z",
+   "private": false,
+   "html_url": "https://github.com/RANJITHROSAN17/vexar-autofix"
+  }
+ ],
+ "workflow_file": {
+  "name": "pixelproof.yml",
+  "path": ".github/workflows/pixelproof.yml",
+  "has_nebius": true,
+  "has_tavily": true,
+  "checked_at": "2026-12-21T08:19:43Z",
+  "source": "raw.githubusercontent.com"
+ }
+}

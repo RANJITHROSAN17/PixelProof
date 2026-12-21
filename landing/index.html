@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0a0c10" />
   <meta name="description" content="PixelProof — the pull request reviewer that runs your code and sees it. It installs, tests, boots and screenshots every PR, measures pixel diffs, and reviews with NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory." />
-  <title>Fix mobile navigation overflow · PixelProof</title>
+  <title>PixelProof — evidence-grounded PR reviews</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="canonical" href="https://ranjithrosan17.github.io/PixelProof/" />
   <meta property="og:type" content="website" />
@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="styles.css" />
   <script src="app.js" defer></script>
   <script src="live.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="workspace.js" defer></script>
   <script src="views.js" defer></script>
 </head>
 <body>
@@ -76,16 +78,16 @@
 
       <div class="ws-wrap">
         <button class="workspace-switcher" id="wsBtn" type="button" aria-haspopup="menu" aria-expanded="false">
-          <span class="workspace-avatar">OL</span>
-          <span><strong>Orbit Labs</strong><small>Pro workspace</small></span>
+          <span class="workspace-avatar">PP</span>
+          <span><strong>PixelProof showcase</strong><small>real reviews · public</small></span>
           <svg><use href="#i-chevron"/></svg>
         </button>
         <div class="ws-popover" id="wsPopover" hidden role="menu">
-          <button type="button" role="menuitem" data-ws="demo" class="active">
-            <span class="workspace-avatar">OL</span>
-            <span><strong>Orbit Labs</strong><small>Demo workspace · active</small></span>
+          <button type="button" role="menuitem" data-ws="showcase" class="active">
+            <span class="workspace-avatar">PP</span>
+            <span><strong>PixelProof showcase</strong><small id="wsShowcaseState">RANJITHROSAN17/pixelproof-demo-app · active</small></span>
           </button>
-          <button type="button" role="menuitem" data-ws="live">
+          <button type="button" role="menuitem" data-ws="mine">
             <span class="workspace-avatar gh"><svg><use href="#i-github"/></svg></span>
             <span><strong>Your GitHub</strong><small id="wsLiveState">Connect to open your real repositories</small></span>
           </button>
@@ -95,7 +97,7 @@
       <nav class="nav" aria-label="Main">
         <p class="nav-label">Workspace</p>
         <a class="nav-item" href="#overview" data-nav="Overview"><svg><use href="#i-grid"/></svg><span>Overview</span></a>
-        <a class="nav-item active" href="#reviews" data-nav="Reviews" aria-current="page"><svg><use href="#i-review"/></svg><span>Reviews</span><b>3</b></a>
+        <a class="nav-item active" href="#reviews" data-nav="Reviews" aria-current="page"><svg><use href="#i-review"/></svg><span>Reviews</span><b>—</b></a>
         <a class="nav-item" href="#repositories" data-nav="Repositories"><svg><use href="#i-repo"/></svg><span>Repositories</span></a>
         <a class="nav-item" href="#metrics" data-nav="Metrics"><svg><use href="#i-chart"/></svg><span>Metrics</span></a>
 
@@ -106,9 +108,9 @@
 
       <div class="sidebar-foot">
         <div class="usage-block">
-          <div><span>Monthly reviews</span><strong>43 / 100</strong></div>
-          <div class="usage-track"><i></i></div>
-          <small>Resets in 12 days</small>
+          <div><span>Pipeline runs</span><strong>…</strong></div>
+          <div class="usage-track"><i style="width:0"></i></div>
+          <small>showcase repo · fetched from GitHub</small>
         </div>
         <a class="source-link" href="https://github.com/RANJITHROSAN17/PixelProof" target="_blank" rel="noopener noreferrer">
           <svg><use href="#i-github"/></svg><span>Source on GitHub</span><em>MPL</em>
@@ -116,7 +118,7 @@
         <div class="account-row">
           <span class="user-avatar">RR</span>
           <span><strong>Ranjith Rosan</strong><small>Owner</small></span>
-          <button class="icon-btn" data-toast="Account menu opened" aria-label="Account settings"><svg><use href="#i-more"/></svg></button>
+          <button class="icon-btn" id="accountBtn" aria-label="GitHub connection settings"><svg><use href="#i-more"/></svg></button>
         </div>
       </div>
     </aside>
@@ -127,35 +129,35 @@
           <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button>
           <div class="breadcrumbs" aria-label="Breadcrumb">
             <a href="#repositories">Repositories</a><svg><use href="#i-chevron"/></svg>
-            <a href="#acme-web">acme-web</a><svg><use href="#i-chevron"/></svg>
-            <span>PR #482</span>
+            <a href="#reviews" id="crumbRepo">…</a><svg><use href="#i-chevron"/></svg>
+            <span>…</span>
           </div>
         </div>
         <div class="topbar-actions">
-          <span class="mode-chip" id="modeChip" title="Workspace panels show demo data until a live pipeline run completes">DEMO DATA</span>
+          <span class="mode-chip" id="modeChip" title="Loading real data from GitHub…">…</span>
           <button class="connect-btn" id="connectBtn" aria-label="GitHub connection for Live Mode"><i></i><span>Connect GitHub</span></button>
           <button class="command-trigger" id="commandTrigger" aria-label="Open command menu">
             <svg><use href="#i-search"/></svg><span>Search or jump to…</span><kbd>⌘ K</kbd>
           </button>
-          <span class="system-status"><i></i> Systems normal</span>
-          <button class="icon-btn notification-btn" data-toast="No new notifications" aria-label="Notifications"><svg><use href="#i-bell"/></svg><i></i></button>
-          <button class="mini-avatar" data-toast="Signed in as Ranjith Rosan" aria-label="Account menu">RR</button>
+          <span class="system-status"><i></i> GitHub status…</span>
+          <button class="icon-btn notification-btn" aria-label="Open latest review on GitHub"><svg><use href="#i-bell"/></svg><i></i></button>
+          <button class="mini-avatar" id="miniAvatar" aria-label="GitHub connection">RR</button>
         </div>
       </header>
 
       <div class="page-wrap" id="reviews">
         <section class="pr-header" aria-labelledby="prTitle">
           <div class="pr-main">
-            <div class="repo-kicker"><svg><use href="#i-github"/></svg><span>RANJITHROSAN17 / acme-web</span><b>PUBLIC</b></div>
+            <div class="repo-kicker"><svg><use href="#i-github"/></svg><span>loading from GitHub…</span><b>PUBLIC</b></div>
             <div class="title-row">
-              <h1 id="prTitle">Fix mobile navigation overflow</h1>
-              <span class="pr-number">#482</span>
+              <h1 id="prTitle">Loading real review…</h1>
+              <span class="pr-number"></span>
             </div>
             <div class="pr-meta">
-              <span class="status-badge danger"><svg><use href="#i-x"/></svg>Changes requested</span>
-              <span class="author-line"><span class="avatar blue">MR</span><strong>maya-ross</strong> wants to merge</span>
-              <span class="branch-chip"><svg><use href="#i-branch"/></svg><code>fix/mobile-nav</code></span><svg class="tiny-arrow"><use href="#i-chevron"/></svg><code>main</code>
-              <span>·</span><span>updated 2m ago</span>
+              <span class="status-badge neutral"><svg><use href="#i-clock"/></svg>Loading</span>
+              <span class="author-line"></span>
+              <span class="branch-chip"><svg><use href="#i-branch"/></svg><code>—</code></span><svg class="tiny-arrow"><use href="#i-chevron"/></svg><code>—</code>
+              <span>·</span><span></span>
             </div>
           </div>
           <div class="header-actions">
@@ -164,33 +166,12 @@
           </div>
         </section>
 
-        <section class="metric-grid" aria-label="Review metrics">
-          <article class="metric-card card">
-            <div class="metric-icon visual"><svg><use href="#i-eye"/></svg></div>
-            <div><span>Visual change</span><strong class="danger-text">18.25%</strong><small>Above 5% threshold</small></div>
-            <span class="trend danger">+18.25%</span>
-          </article>
-          <article class="metric-card card">
-            <div class="metric-icon success"><svg><use href="#i-check"/></svg></div>
-            <div><span>Test suite</span><strong>4 / 4</strong><small>All checks passed</small></div>
-            <span class="trend success">Passed</span>
-          </article>
-          <article class="metric-card card">
-            <div class="metric-icon warning"><svg><use href="#i-shield"/></svg></div>
-            <div><span>Review risk</span><strong>High</strong><small>1 blocking issue</small></div>
-            <span class="trend warning">+2</span>
-          </article>
-          <article class="metric-card card">
-            <div class="metric-icon cost"><svg><use href="#i-spark"/></svg></div>
-            <div><span>Model usage</span><strong>$0.0020</strong><small>3,230 tokens · 8.0s</small></div>
-            <span class="trend neutral">Nebius</span>
-          </article>
-        </section>
+        <section class="metric-grid" aria-label="Review metrics"></section>
 
         <div class="section-tabs" role="tablist" aria-label="Review sections">
-          <button role="tab" aria-selected="true" aria-controls="panel-review" data-tab="review">Review <span>1</span></button>
-          <button role="tab" aria-selected="false" aria-controls="panel-evidence" data-tab="evidence">Visual evidence <span>1</span></button>
-          <button role="tab" aria-selected="false" aria-controls="panel-changes" data-tab="changes">Code changes <span>3</span></button>
+          <button role="tab" aria-selected="true" aria-controls="panel-review" data-tab="review">Review <span>—</span></button>
+          <button role="tab" aria-selected="false" aria-controls="panel-evidence" data-tab="evidence">Visual evidence <span>—</span></button>
+          <button role="tab" aria-selected="false" aria-controls="panel-changes" data-tab="changes">Code changes <span>—</span></button>
           <button role="tab" aria-selected="false" aria-controls="panel-tests" data-tab="tests">Test run <span class="green-dot"></span></button>
         </div>
 
@@ -198,177 +179,31 @@
           <section class="tab-panel active" id="panel-review" role="tabpanel">
             <div class="review-layout">
               <div class="review-column">
-                <article class="review-card summary-card">
-                  <header class="card-head">
-                    <div class="reviewer-title">
-                      <span class="proof-avatar"><span class="brand-mark tiny"><i></i><i></i><i></i><i></i></span></span>
-                      <div><h2>PixelProof review</h2><p>Grounded in runtime, visual, code, and dependency evidence</p></div>
-                    </div>
-                    <div class="model-pill"><i></i> Nemotron 3.5 Super VL</div>
-                  </header>
-                  <div class="review-summary">
-                    <span class="verdict-icon"><svg><use href="#i-x"/></svg></span>
-                    <div>
-                      <div class="summary-label">VERDICT · REQUEST CHANGES</div>
-                      <h3>The mobile header is functionally broken despite a green test suite.</h3>
-                      <p>The new navigation positioning causes links to overlap the brand below 640px. The issue is visible across the full mobile viewport and blocks a core navigation path.</p>
-                    </div>
-                  </div>
-                  <div class="evidence-strip">
-                    <span><svg><use href="#i-eye"/></svg><strong>1</strong> visual regression</span>
-                    <span><svg><use href="#i-code"/></svg><strong>1</strong> root cause</span>
-                    <span><svg><use href="#i-terminal"/></svg><strong>4</strong> passing tests</span>
-                    <span class="grounded"><i></i> All claims grounded</span>
-                  </div>
-                </article>
-
-                <article class="review-card issue-card">
-                  <header class="issue-head">
-                    <div class="issue-title">
-                      <span class="severity high">HIGH</span>
-                      <h2>Mobile navigation overlaps the product logo</h2>
-                    </div>
-                    <div class="confidence"><span>98%</span> confidence</div>
-                  </header>
-                  <p class="issue-copy">At the <code>390 × 844</code> viewport, the navigation is absolutely positioned over the header while the logo remains in normal flow. The links obscure the brand and make the header difficult to use.</p>
-
-                  <div class="evidence-quote">
-                    <svg><use href="#i-eye"/></svg>
-                    <p><strong>Measured evidence</strong>18.25% of pixels changed across the viewport, bounding box <code>(0, 8) → (390, 844)</code>. This exceeds the configured 5% regression threshold by 3.65×.</p>
-                  </div>
-
-                  <div class="visual-card">
-                    <div class="visual-toolbar">
-                      <div class="device-switch" role="group" aria-label="Viewport">
-                        <button class="active" data-viewport="mobile"><svg><use href="#i-mobile"/></svg>390 × 844</button>
-                        <button data-viewport="desktop"><svg><use href="#i-monitor"/></svg>1280 × 720</button>
-                      </div>
-                      <div class="view-switch" role="group" aria-label="Comparison view">
-                        <button class="active" data-view="split">Split</button>
-                        <button data-view="overlay">Overlay</button>
-                      </div>
-                      <button class="icon-btn" id="expandEvidence" aria-label="Expand evidence"><svg><use href="#i-expand"/></svg></button>
-                    </div>
-
-                    <div class="evidence-stage" id="evidenceStage" data-mode="split">
-                      <div class="capture capture-base">
-                        <div class="capture-label"><span><i></i>BASE</span><code>main</code></div>
-                        <div class="shot-frame"><img id="baseImage" src="assets/base-mobile.png" alt="Baseline mobile screenshot" /></div>
-                      </div>
-                      <div class="capture capture-head">
-                        <div class="capture-label"><span><i></i>HEAD</span><code>fix/mobile-nav</code></div>
-                        <div class="shot-frame">
-                          <img id="headImage" src="assets/head-mobile.png" alt="Changed mobile screenshot showing navigation overlap" />
-                          <span class="diff-badge" id="diffBadge">18.25% changed</span>
-                        </div>
-                      </div>
-                      <div class="overlay-stage" aria-hidden="true">
-                        <img class="overlay-base" id="overlayBase" src="assets/base-mobile.png" alt="" />
-                        <div class="overlay-head" id="overlayHead"><img id="overlayHeadImage" src="assets/head-mobile.png" alt="" /></div>
-                        <span class="compare-handle" id="compareHandle"><i></i></span>
-                      </div>
-                    </div>
-                    <div class="overlay-control" id="overlayControl">
-                      <span>BASE</span><input id="compareRange" type="range" min="0" max="100" value="50" aria-label="Image comparison position" /><span>HEAD</span>
-                    </div>
-                    <footer class="visual-footer">
-                      <span><i class="pixel-red"></i><strong id="changedPixels">60,109</strong> changed pixels</span>
-                      <span><i class="pixel-gray"></i><strong id="totalPixels">329,160</strong> compared</span>
-                      <button id="copyEvidence"><svg><use href="#i-copy"/></svg>Copy evidence link</button>
-                    </footer>
-                  </div>
-
-                  <div class="root-cause">
-                    <div class="root-cause-head"><span><svg><use href="#i-code"/></svg>Likely root cause</span><a href="#code" data-tab-jump="changes">styles.css:117–124 <svg><use href="#i-chevron"/></svg></a></div>
-                    <div class="mini-diff"><pre><span class="line-no">117</span><span class="ctx">@media (max-width: 640px) {</span>
-<span class="line-no add-no">118</span><span class="add">+  .nav { position: absolute; top: 14px; left: 18px; }</span>
-<span class="line-no add-no">119</span><span class="add">+  .logo { position: relative; z-index: 0; }</span></pre></div>
-                    <p><strong>Suggestion:</strong> Keep the header in flex flow at this breakpoint, or use a menu trigger with an explicit stacking context. Add a viewport-level visual assertion for header overlap.</p>
-                  </div>
-                </article>
-
-                <article class="review-card praise-card">
-                  <span class="praise-icon"><svg><use href="#i-check"/></svg></span>
-                  <div><strong>What looks good</strong><p>The change is tightly scoped, desktop rendering remains stable, and all existing structure tests pass without increasing model noise.</p></div>
-                </article>
+                <article class="review-card summary-card"><p>Loading the latest bot review from GitHub…</p></article>
               </div>
-
-              <aside class="context-column">
-                <article class="side-card pipeline-card">
-                  <header><div><span class="eyebrow">RUN PIPELINE</span><h3>Completed in 17.2s</h3></div><span class="live-pill"><i></i>LIVE</span></header>
-                  <ol class="pipeline-list">
-                    <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>Diff computed</strong><small>3 files · 21+ / 8−</small></div><time>0.1s</time></li>
-                    <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>Tests executed</strong><small>4 passed · local sandbox</small></div><time>1.8s</time></li>
-                    <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>Visuals captured</strong><small>2 viewports · 1 regression</small></div><time>7.1s</time></li>
-                    <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>AI review</strong><small>NVIDIA Nemotron via Nebius</small></div><time>8.0s</time></li>
-                    <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>Review published</strong><small>GitHub check #482</small></div><time>0.2s</time></li>
-                  </ol>
-                  <button class="run-link" id="runLogBtn">View raw run log <svg><use href="#i-chevron"/></svg></button>
-                </article>
-
-                <article class="side-card evidence-map">
-                  <header><div><span class="eyebrow">EVIDENCE MAP</span><h3>4 signals analyzed</h3></div><span class="score-ring">92</span></header>
-                  <div class="signal-row"><span class="signal-icon red"><svg><use href="#i-eye"/></svg></span><div><strong>Visual regression</strong><small>18.25% · blocking</small></div><b class="signal-badge high">HIGH</b></div>
-                  <div class="signal-row"><span class="signal-icon green"><svg><use href="#i-terminal"/></svg></span><div><strong>Runtime tests</strong><small>4 / 4 passed</small></div><b class="signal-badge pass">PASS</b></div>
-                  <div class="signal-row"><span class="signal-icon purple"><svg><use href="#i-code"/></svg></span><div><strong>Code analysis</strong><small>2 relevant lines</small></div><b class="signal-badge">FOUND</b></div>
-                  <div class="signal-row"><span class="signal-icon blue"><svg><use href="#i-shield"/></svg></span><div><strong>Advisories</strong><small>No dependency changes</small></div><b class="signal-badge muted">N/A</b></div>
-                </article>
-
-                <article class="side-card review-action-card">
-                  <span class="eyebrow">REVIEW ACTION</span>
-                  <div class="review-options" role="radiogroup" aria-label="Review decision">
-                    <button data-decision="approve" role="radio" aria-checked="false"><span class="decision-icon approve"><svg><use href="#i-check"/></svg></span><span><strong>Approve</strong><small>No blocking issues</small></span></button>
-                    <button data-decision="comment" role="radio" aria-checked="false"><span class="decision-icon comment"><svg><use href="#i-comment"/></svg></span><span><strong>Comment</strong><small>Leave non-blocking feedback</small></span></button>
-                    <button class="selected" data-decision="request" role="radio" aria-checked="true"><span class="decision-icon request"><svg><use href="#i-x"/></svg></span><span><strong>Request changes</strong><small>1 blocking issue</small></span></button>
-                  </div>
-                  <textarea id="reviewNote" rows="3" placeholder="Add an optional note…"></textarea>
-                  <button class="btn primary wide" id="postReview"><svg><use href="#i-github"/></svg>Post review to GitHub</button>
-                  <p class="action-note"><svg><use href="#i-shield"/></svg>Requires write access to this repository</p>
-                </article>
-              </aside>
+              <aside class="context-column"></aside>
             </div>
           </section>
 
           <section class="tab-panel" id="panel-evidence" role="tabpanel" hidden>
             <article class="detail-card evidence-detail-card">
-              <header class="detail-head"><div><span class="eyebrow">VISUAL EVIDENCE</span><h2>1 regression above configured threshold</h2><p>PixelProof captures deterministic before-and-after screenshots, measures the exact change, and only sends meaningful pairs to the model.</p></div><button class="btn secondary" data-tab-jump="review"><svg><use href="#i-eye"/></svg>Open comparison</button></header>
-              <div class="evidence-table-wrap"><table class="evidence-table"><thead><tr><th>Route</th><th>Viewport</th><th>Changed</th><th>Bounding box</th><th>Threshold</th><th>Status</th></tr></thead><tbody><tr><td><code>/</code></td><td><svg><use href="#i-mobile"/></svg>390 × 844</td><td><strong class="danger-text">18.25%</strong></td><td><code>(0, 8) → (390, 844)</code></td><td>5.00%</td><td><span class="table-status failed"><i></i>Regression</span></td></tr><tr><td><code>/</code></td><td><svg><use href="#i-monitor"/></svg>1280 × 720</td><td><strong>0.00%</strong></td><td><span class="muted-text">—</span></td><td>5.00%</td><td><span class="table-status passed"><i></i>Stable</span></td></tr></tbody></table></div>
+              <header class="detail-head"><div><span class="eyebrow">VISUAL EVIDENCE</span><h2>Measured screenshot pairs</h2><p>PixelProof captures deterministic before-and-after screenshots, measures the exact change, and only sends meaningful pairs to the model.</p></div><button class="btn secondary" data-tab-jump="review"><svg><use href="#i-eye"/></svg>Open comparison</button></header>
+              <div class="evidence-table-wrap"><table class="evidence-table"><thead><tr><th>Route</th><th>Viewport</th><th>Changed</th><th>Bounding box</th><th>Threshold</th><th>Status</th></tr></thead><tbody></tbody></table></div>
               <div class="method-note"><svg><use href="#i-shield"/></svg><div><strong>Deterministic measurement</strong><p>12-level per-channel tolerance · 0.05% noise floor · no model judgment involved in the metric.</p></div></div>
             </article>
           </section>
 
           <section class="tab-panel" id="panel-changes" role="tabpanel" hidden>
             <article class="detail-card code-detail-card" id="code">
-              <header class="detail-head"><div><span class="eyebrow">CODE CHANGES</span><h2>3 files changed <span>21 additions, 8 deletions</span></h2><p>Root-cause lines are highlighted from the model’s evidence trace.</p></div><button class="btn secondary" id="copyPatch"><svg><use href="#i-copy"/></svg>Copy patch</button></header>
-              <div class="file-row"><svg><use href="#i-chevron"/></svg><span>styles.css</span><em>+10 −3</em><b>Likely root cause</b></div>
-              <div class="code-view"><div class="code-file-head"><span>styles.css</span><span>@@ -112,8 +117,12 @@</span></div><pre><span class="code-line"><i>112</i><b>112</b><em> </em><code>/* ---------- mobile ---------- */</code></span>
-<span class="code-line"><i>113</i><b>113</b><em> </em><code>@media (max-width: 640px) {</code></span>
-<span class="code-line removed"><i>114</i><b></b><em>−</em><code>  .site-header { flex-direction: column; }</code></span>
-<span class="code-line added highlighted"><i></i><b>118</b><em>+</em><code>  .nav { position: absolute; top: 14px; left: 18px; }</code><mark>root cause</mark></span>
-<span class="code-line added highlighted"><i></i><b>119</b><em>+</em><code>  .logo { position: relative; z-index: 0; }</code></span>
-<span class="code-line added"><i></i><b>120</b><em>+</em><code>  .nav { flex-wrap: wrap; gap: 14px; }</code></span>
-<span class="code-line"><i>118</i><b>121</b><em> </em><code>  .hero { padding-top: 44px; }</code></span>
-<span class="code-line"><i>119</i><b>122</b><em> </em><code>}</code></span></pre></div>
-              <div class="file-row collapsed"><svg><use href="#i-chevron"/></svg><span>index.html</span><em>+7 −4</em></div>
-              <div class="file-row collapsed"><svg><use href="#i-chevron"/></svg><span>tests/test_structure.py</span><em>+4 −1</em></div>
+              <header class="detail-head"><div><span class="eyebrow">CODE CHANGES</span><h2>Loading files from GitHub…</h2><p>Fetched live from the pull request.</p></div></header>
             </article>
           </section>
 
           <section class="tab-panel" id="panel-tests" role="tabpanel" hidden>
             <article class="detail-card tests-detail-card">
-              <header class="detail-head"><div><span class="eyebrow">RUNTIME EVIDENCE</span><h2><span class="passed-icon"><svg><use href="#i-check"/></svg></span>All 4 tests passed</h2><p>Executed from the HEAD commit in an isolated local sandbox.</p></div><div class="test-meta"><span><svg><use href="#i-clock"/></svg>1.8s</span><span>Python 3.12</span></div></header>
-              <div class="test-summary-grid"><div><strong>4</strong><span>Passed</span></div><div><strong>0</strong><span>Failed</span></div><div><strong>0</strong><span>Skipped</span></div><div><strong>100%</strong><span>Pass rate</span></div></div>
-              <div class="terminal"><div class="terminal-head"><span><i></i><i></i><i></i></span><code>proof · test run</code><button id="copyLog"><svg><use href="#i-copy"/></svg>Copy</button></div><pre><span class="dim">$ python3 -m unittest discover -s tests -q</span>
-<span class="pass">✓</span> test_has_header_logo_and_nav       <span class="dim">0.002s</span>
-<span class="pass">✓</span> test_has_hero_and_cards            <span class="dim">0.001s</span>
-<span class="pass">✓</span> test_responsive_rules_exist        <span class="dim">0.001s</span>
-<span class="pass">✓</span> test_nav_links_have_targets        <span class="dim">0.001s</span>
-
-<span class="dim">----------------------------------------------------------------------</span>
-Ran 4 tests in 0.005s
-
-<span class="pass bold">OK</span>
-<span class="warning-line">⚠ Tests pass, but they assert structure—not visual layout.</span></pre></div>
+              <header class="detail-head"><div><span class="eyebrow">RUNTIME EVIDENCE</span><h2>Tests</h2><p>Executed by the pipeline.</p></div><div class="test-meta"></div></header>
+              <div class="test-summary-grid"></div>
+              <div class="terminal"><div class="terminal-head"><span><i></i><i></i><i></i></span><code>proof · test run</code><button id="copyLog"><svg><use href="#i-copy"/></svg>Copy</button></div><pre>Loading…</pre></div>
             </article>
           </section>
         </div>
@@ -380,7 +215,7 @@ Ran 4 tests in 0.005s
           <div>
             <p class="view-kicker">Workspace</p>
             <h1>Overview</h1>
-            <p class="view-sub">The current review at a glance. Live cards appear after a real pipeline run.</p>
+            <p class="view-sub">The current review at a glance — rendered from data fetched live on GitHub.</p>
           </div>
           <button class="btn primary" data-open-review><svg><use href="#i-spark"/></svg>Run a review</button>
         </header>
@@ -392,13 +227,13 @@ Ran 4 tests in 0.005s
           <div>
             <p class="view-kicker">Workspace</p>
             <h1>Repositories</h1>
-            <p class="view-sub" id="repoSub">Demo set shown below — connect GitHub to load your real repositories and pull requests.</p>
+            <p class="view-sub" id="repoSub">Real repositories fetched from GitHub.</p>
           </div>
           <button class="btn primary" data-open-review><svg><use href="#i-plus"/></svg>New review</button>
         </header>
         <div class="repo-toolbar">
           <span class="repo-search"><svg><use href="#i-search"/></svg><input id="repoFilter" type="search" placeholder="Filter repositories…" autocomplete="off" /></span>
-          <span class="demo-tag" id="repoTag">DEMO</span>
+          <span class="demo-tag" id="repoTag">…</span>
         </div>
         <div class="repo-list" id="repoList" aria-live="polite"></div>
       </section>
@@ -408,7 +243,7 @@ Ran 4 tests in 0.005s
           <div>
             <p class="view-kicker">Workspace</p>
             <h1>Metrics</h1>
-            <p class="view-sub" id="metricsSub">Pipeline statistics. Connect GitHub for real run numbers from the demo repo.</p>
+            <p class="view-sub" id="metricsSub">Real GitHub Actions statistics for the showcase pipeline.</p>
           </div>
         </header>
         <div class="view-grid metrics" id="metricsGrid"></div>
@@ -424,12 +259,12 @@ Ran 4 tests in 0.005s
           </div>
         </header>
         <div class="guard-list">
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-chart"/></svg></span><div><h3>Measurement before model</h3><p>Every visual claim starts from pdiff measurements — change %, bounding box, mean Δ. The model is prompt-forbidden from contradicting the measurement, so invented regressions never reach the review.</p></div></article>
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-filter"/></svg></span><div><h3>Noise floor filtering</h3><p>Screenshot pairs below the noise floor (clocks, spinners, animations masked at capture) are never sent to the model — it only sees diffs that actually moved.</p></div></article>
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-shield"/></svg></span><div><h3>Sandboxed execution</h3><p>Untrusted PR code runs in throwaway Docker containers (Playwright image) by default; the ephemeral Actions runner is the trusted fallback. Tests and captures never touch your machine.</p></div></article>
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-terminal"/></svg></span><div><h3>Hard cost caps</h3><p>At most 4 advisory queries × 3 results, bounded context per run, one model call per review. Every run reports its exact token count and dollar cost in the review footer.</p></div></article>
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-clock"/></svg></span><div><h3>Failures are evidence, not crashes</h3><p>Missing key, unreachable Tavily, capture failure — each degrades to a documented skip with a reason in the run log. The review still posts; nothing silently pretends it ran.</p></div></article>
-          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-eye"/></svg></span><div><h3>Human decision stays human</h3><p>The bot proposes; you decide. Approve / Request changes / Comment are posted through your own token, attributed to you — never auto-merged, never impersonated.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-chart"/></svg></span><div><h3>Measurement before model <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/pdiff.py" target="_blank" rel="noopener">src/proof/pdiff.py ↗</a></h3><p>Every visual claim starts from pdiff measurements — change %, bounding box, mean Δ. The model is prompt-forbidden from contradicting the measurement, so invented regressions never reach the review.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-filter"/></svg></span><div><h3>Noise floor filtering <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/capture.py" target="_blank" rel="noopener">src/proof/capture.py ↗</a></h3><p>Screenshot pairs below the noise floor (clocks, spinners, animations masked at capture) are never sent to the model — it only sees diffs that actually moved.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-shield"/></svg></span><div><h3>Sandboxed execution <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/sandbox.py" target="_blank" rel="noopener">src/proof/sandbox.py ↗</a></h3><p>Untrusted PR code runs in throwaway Docker containers (Playwright image) by default; the ephemeral Actions runner is the trusted fallback. Tests and captures never touch your machine.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-terminal"/></svg></span><div><h3>Hard cost caps <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/advisories.py" target="_blank" rel="noopener">src/proof/advisories.py ↗</a></h3><p>At most 4 advisory queries × 3 results, bounded context per run, one model call per review. Every run reports its exact token count and dollar cost in the review footer.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-clock"/></svg></span><div><h3>Failures are evidence, not crashes <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/orchestrator.py" target="_blank" rel="noopener">src/proof/orchestrator.py ↗</a></h3><p>Missing key, unreachable Tavily, capture failure — each degrades to a documented skip with a reason in the run log. The review still posts; nothing silently pretends it ran.</p></div></article>
+          <article class="guard-card"><span class="guard-icon"><svg><use href="#i-eye"/></svg></span><div><h3>Human decision stays human <a class="guard-src" href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/src/proof/github.py" target="_blank" rel="noopener">src/proof/github.py ↗</a></h3><p>The bot proposes; you decide. Approve / Request changes / Comment are posted through your own token, attributed to you — never auto-merged, never impersonated.</p></div></article>
         </div>
       </section>
 
@@ -454,11 +289,11 @@ Ran 4 tests in 0.005s
       <div class="command-body">
         <p>QUICK ACTIONS</p>
         <button data-command="new"><span class="command-icon"><svg><use href="#i-plus"/></svg></span><span><strong>Run a new review</strong><small>Analyze any public GitHub pull request</small></span><kbd>↵</kbd></button>
-        <button data-command="rerun"><span class="command-icon"><svg><use href="#i-refresh"/></svg></span><span><strong>Re-run current review</strong><small>Run PixelProof against PR #482 again</small></span></button>
+        <button data-command="rerun"><span class="command-icon"><svg><use href="#i-refresh"/></svg></span><span><strong>Re-run current review</strong><small>Dispatch the pipeline for the current PR</small></span></button>
         <button data-command="evidence"><span class="command-icon"><svg><use href="#i-eye"/></svg></span><span><strong>Open visual evidence</strong><small>Jump to the measured screenshot pair</small></span></button>
-        <p>RECENT</p>
-        <button data-command="current"><span class="command-icon repo">A</span><span><strong>acme-web / PR #482</strong><small>Fix mobile navigation overflow</small></span><span class="result-status fail">Changes requested</span></button>
-        <button data-command="toast"><span class="command-icon repo purple-bg">S</span><span><strong>storefront / PR #91</strong><small>Update checkout confirmation</small></span><span class="result-status pass">Approved</span></button>
+        <p>CURRENT</p>
+        <button data-command="current" id="cmdRecent"><span class="command-icon repo">P</span><span><strong>Loading review…</strong><small>fetched from GitHub</small></span></button>
+        <button data-command="runs"><span class="command-icon repo purple-bg"><svg><use href="#i-terminal"/></svg></span><span><strong>Open pipeline runs on GitHub</strong><small>Real workflow runs for the showcase repo</small></span><span class="result-status">↗</span></button>
       </div>
       <footer><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Select</span><span><kbd>ESC</kbd> Close</span></footer>
     </div>
@@ -469,7 +304,7 @@ Ran 4 tests in 0.005s
       <header><span class="modal-brand"><span class="brand-mark tiny"><i></i><i></i><i></i><i></i></span></span><div><h2 id="newReviewTitle">Run a new review</h2><p>Paste a public GitHub pull request to build an evidence-grounded review.</p></div><button class="icon-btn modal-close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
       <form id="reviewForm">
         <label for="prUrl">Pull request URL</label>
-        <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
+        <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/4" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
         <div class="run-note"><svg><use href="#i-github"/></svg><span><strong>Runs on GitHub Actions</strong> — proof installed from source, balanced depth, executor chosen by the workflow. Evidence: tests + screenshots + pixel diff + advisories.</span></div>
         <div class="review-includes"><span><svg><use href="#i-terminal"/></svg>Run tests</span><span><svg><use href="#i-eye"/></svg>Visual diff</span><span><svg><use href="#i-code"/></svg>Code analysis</span><span><svg><use href="#i-shield"/></svg>Advisories</span></div>
         <footer><button type="button" class="btn secondary modal-close">Cancel</button><button type="submit" class="btn primary"><svg><use href="#i-spark"/></svg>Start review</button></footer>

@@ -348,6 +348,36 @@
     document.body.style.overflow = "hidden";
     const chip = $("#modeChip");
     if (chip) { chip.textContent = `LIVE · ${slug}#${pr}`; chip.classList.add("live"); }
+    // re-render the MAIN workspace behind the modal with this real live context
+    try {
+      const [prMeta, jobsData] = await Promise.all([
+        gh("GET", `/repos/${slug}/pulls/${pr}`),
+        gh("GET", `/repos/${slug}/actions/runs/${run.id}/jobs`).catch(() => ({ jobs: [] })),
+      ]);
+      if (window.__proofWorkspace) {
+        window.__proofWorkspace.render({
+          source: "live",
+          fetchedAt: new Date().toISOString(),
+          origin: `api.github.com · ${slug}`,
+          repo: state.repoMeta || { full_name: slug },
+          prs: [], openCount: null, runs: [], runsTotal: null,
+          review: {
+            slug, pr,
+            prMeta: {
+              number: prMeta.number, state: prMeta.state, title: prMeta.title,
+              user: (prMeta.user || {}).login || "", head: prMeta.head.ref, base: prMeta.base.ref,
+              html_url: prMeta.html_url, updated_at: prMeta.updated_at, merged: !!prMeta.merged_at,
+            },
+            comment, run,
+            jobs: jobsData.jobs || [],
+            files: null,
+            parsed: parseReview(comment.body),
+          },
+        });
+      }
+    } catch (error) {
+      console.warn("workspace re-render failed:", error);
+    }
     try {
       localStorage.setItem("pixelproof.lastReview", JSON.stringify({
         url: `https://github.com/${slug}/pull/${pr}`,
@@ -582,6 +612,14 @@
       startFromUrl,
       openConnect,
       gh,
+      parseReview,
+      postReviewTo: async (slug, pr, event, body) => {
+        await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
+          event,
+          body: body || "PixelProof live review — see the automated review above for evidence, visuals and cost.",
+        });
+        return true;
+      },
       isConnected: () => !!token.get() && !!state.user,
       getUser: () => state.user,
       getReview: () => state.review,

@@ -22,7 +22,7 @@
 
 ### 2. Nebius AI Cloud — phase 2 (stretch)
 
-The Docker sandbox (install/test/server/screenshots) currently runs on the reviewer's machine or GitHub Actions runners. Phase 2 adds `PROOF_SSH_*` config to execute sandboxes on a **Nebius AI Cloud preemptible VM** (low-cost GPU/CPU compute), making Proof fully hosted and using both Nebius products. Design notes: [`architecture.md`](architecture.md#phase-2-remote-executor-on-nebius-ai-cloud).
+The Docker sandbox executes on a **Nebius AI Cloud preemptible VM** over SSH (`PROOF_SSH_*` + `PROOF_EXECUTOR=ssh`, shipped in `src/proof/sandbox.py`): worktree rsync, remote containers, local port-forward for capture — making Proof fully hosted and using both Nebius products. Design notes: [`architecture.md`](architecture.md#phase-2-remote-executor-on-nebius-ai-cloud).
 
 ## NVIDIA track requirements checklist
 

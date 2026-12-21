@@ -59,6 +59,136 @@
     clear: () => localStorage.removeItem(TOKEN_KEY),
   };
 
+  // ---------- OAuth device flow (one-click connect) ----------------------
+  // Static-site-safe: form-encoded POSTs (GitHub documents no CORS preflight
+  // support, so we use simple requests the browser sends without one).
+  // Client id is public by design: meta tag → ?client_id= → localStorage.
+  const OAUTH = {
+    clientIdKey: "pixelproof.gh.client_id",
+    pollTimer: null,
+    clientId() {
+      try {
+        const q = new URL(window.location.href).searchParams.get("client_id");
+        if (q) { localStorage.setItem(this.clientIdKey, q); return q; }
+      } catch (_) { /* file: URLs etc. */ }
+      const meta = document.querySelector('meta[name="proof-client-id"]');
+      if (meta && meta.content.trim()) return meta.content.trim();
+      try { return localStorage.getItem(this.clientIdKey) || ""; } catch (_) { return ""; }
+    },
+    stop() {
+      if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = null; }
+      const btn = $("#oauthConnectBtn");
+      if (btn) btn.disabled = false;
+    },
+  };
+
+  function setOauthStatus(html, isError) {
+    const el = $("#oauthStatus");
+    if (!el) return;
+    el.hidden = false;
+    el.innerHTML = html;
+    el.classList.toggle("error", !!isError);
+  }
+
+  async function githubPost(url, params) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams(params).toString(),
+    });
+    let data = {};
+    try { data = await res.json(); } catch (_) { /* non-JSON body */ }
+    return { ok: res.ok, data };
+  }
+
+  async function startOauthConnect() {
+    const clientId = OAUTH.clientId();
+    if (!clientId) {
+      setOauthStatus(
+        'OAuth client id not set — reopen this page with <code>?client_id=YOUR_ID</code> ' +
+        '(register an OAuth app with device flow enabled; README → Live Mode) ' +
+        'or paste a token below.', true);
+      return;
+    }
+    const btn = $("#oauthConnectBtn");
+    btn.disabled = true;
+    setOauthStatus("Requesting a device code…", false);
+    let dev;
+    try {
+      const r = await githubPost("https://github.com/login/device/code", {
+        client_id: clientId, scope: "repo read:user",
+      });
+      dev = r.data;
+      if (!r.ok || !dev.device_code) throw new Error(`HTTP ${r.status || "blocked"}`);
+    } catch (error) {
+      OAUTH.stop();
+      setOauthStatus(
+        `Authorization unavailable · ${esc(error.message)} — this browser or network ` +
+        "blocked the request. Paste a token below instead.", true);
+      return;
+    }
+    const uri = dev.verification_uri || "https://github.com/login/device";
+    const code = dev.user_code || "";
+    const interval = Math.max(1, Number(dev.interval) || 5) * 1000;
+    const deadline = Date.now() + (Number(dev.expires_in) || 900) * 1000;
+    setOauthStatus(
+      `<strong class="oauth-code">${esc(code)}</strong>` +
+      ` open <a href="${esc(uri)}" target="_blank" rel="noopener noreferrer">${esc(uri)}</a>` +
+      ", enter the code and approve. <span class=\"oauth-wait\">waiting for approval…</span> " +
+      '<button type="button" class="btn-link" id="oauthCancelBtn">Cancel</button>', false);
+    const cancel = $("#oauthCancelBtn");
+    if (cancel) cancel.addEventListener("click", () => { OAUTH.stop(); setOauthStatus("Cancelled.", false); });
+
+    let busy = false;
+    OAUTH.pollTimer = setInterval(async () => {
+      if (busy) return;
+      if (Date.now() > deadline) {
+        OAUTH.stop();
+        setOauthStatus("The code expired — try again, or paste a token below.", true);
+        return;
+      }
+      busy = true;
+      try {
+        const r = await githubPost("https://github.com/login/oauth/access_token", {
+          client_id: clientId,
+          device_code: dev.device_code,
+          grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+        });
+        const d = r.data || {};
+        if (d.access_token) {
+          OAUTH.stop();
+          token.set(d.access_token);
+          closeConnect();
+          void syncConnectUi().then(() => {
+            toast(`Connected as @${(state.user && state.user.login) || "GitHub"}`);
+            if (state.pendingStart) { const run = state.pendingStart; state.pendingStart = null; run(); }
+          });
+          return;
+        }
+        const err = d.error || "";
+        if (err === "authorization_pending" || err === "slow_down") {
+          const wait = $(".oauth-wait");
+          if (wait) wait.textContent = "waiting for approval…";
+          return;
+        }
+        OAUTH.stop();
+        const friendly = err === "expired_token" ? "The code expired"
+          : err === "access_denied" ? "Authorization denied on GitHub"
+          : err ? `GitHub said: ${esc(err)}` : `unexpected response (HTTP ${r.status})`;
+        setOauthStatus(`${friendly} — try again or paste a token below.`, true);
+      } catch (error) {
+        OAUTH.stop();
+        setOauthStatus(
+          `Polling blocked · ${esc(error.message)} — paste a token below to connect.`, true);
+      } finally {
+        busy = false;
+      }
+    }, interval);
+  }
+
   async function gh(method, path, body) {
     const t = token.get();
     if (!t) throw new Error("Connect GitHub first.");
@@ -125,6 +255,7 @@
   }
 
   function closeConnect() {
+    OAUTH.stop();
     connectModal.hidden = true;
     if ($("#newReviewModal") && $("#newReviewModal").hidden) document.body.style.overflow = "";
     if (connectReturnFocus && document.contains(connectReturnFocus)) {
@@ -1049,6 +1180,7 @@
     if (!connectBtn || !reviewModal) return;
     connectBtn.addEventListener("click", openConnect);
     $("#patConnectBtn").addEventListener("click", connect);
+    $("#oauthConnectBtn").addEventListener("click", startOauthConnect);
     $("#patInput").addEventListener("keydown", (event) => { if (event.key === "Enter") void connect(); });
     $$(".modal-close", connectModal).forEach((button) => button.addEventListener("click", closeConnect));
     connectModal.addEventListener("click", (event) => { if (event.target === connectModal) closeConnect(); });

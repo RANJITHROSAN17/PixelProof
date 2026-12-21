@@ -57,13 +57,26 @@ def run():
                         body="" if payload is None else json.dumps(payload),
                     )
 
-                if method == "GET" and path.startswith("/user"):
+                if method == "GET" and path == "/user":
                     route.fulfill(
                         status=200, content_type="application/json",
                         headers={"Access-Control-Allow-Origin": "*",
                                  "Access-Control-Expose-Headers": "x-oauth-scopes",
                                  "x-oauth-scopes": "repo"},
                         body=json.dumps({"login": "tester", "name": "Test User"}))
+                elif method == "GET" and path.startswith("/user/repos"):
+                    ok([
+                        {"full_name": "tester/demo", "name": "demo",
+                         "description": "Test repo with a fairly long description for laptop layout checks",
+                         "language": "Python", "stargazers_count": 7,
+                         "updated_at": "2026-12-21T06:00:00Z", "private": False},
+                        {"full_name": "tester/another-repository-with-a-long-name-for-overflow",
+                         "name": "another", "description": "Second", "language": None,
+                         "stargazers_count": 1, "updated_at": "2026-12-20T06:00:00Z", "private": True},
+                        {"full_name": "tester/third", "name": "third", "description": "Third",
+                         "language": "JS", "stargazers_count": 0,
+                         "updated_at": "2026-12-19T06:00:00Z", "private": False},
+                    ])
                 elif "/tester/no-workflow/" in path and method == "GET" and path.endswith("/actions/workflows"):
                     ok({"total_count": 0, "workflows": []})
                 elif "/tester/no-workflow/" in path and method == "GET" and path.endswith("/actions/secrets"):
@@ -475,6 +488,102 @@ def run():
                   "LIVE" not in mt2 and ("SNAPSHOT" in mt2 or "GITHUB" in mt2),
                   mt2[:140].replace("\n", " "))
             state["runs_fail"] = False
+
+            # ---- Test N: laptop width (1366px @125% scaling = 1024 CSS px) ----
+            # Regression: topbar overflowed by ~82px in this band -> horizontal
+            # drag needed to reach the repo "Open" buttons. Must fit, no scroll.
+            page.set_viewport_size({"width": 1024, "height": 768})
+            page.evaluate("__proofShowView('Repositories')")
+            page.wait_for_function("document.querySelectorAll('.repo-row a.btn').length >= 2", timeout=8000)
+            page.wait_for_timeout(300)
+            n = page.evaluate("""() => {
+              const de = document.documentElement;
+              const opens = [...document.querySelectorAll('.repo-row a.btn')];
+              const open = opens[0].getBoundingClientRect();
+              const actions = document.querySelector('.topbar-actions').getBoundingClientRect();
+              return { scrollW: de.scrollWidth, clientW: de.clientWidth,
+                       openRight: Math.round(open.right), inner: window.innerWidth,
+                       actionsRight: Math.round(actions.right), openCount: opens.length };
+            }""")
+            check("N1 no horizontal overflow at laptop width (1024)",
+                  n["scrollW"] <= n["clientW"] and n["actionsRight"] <= n["inner"], str(n))
+            check("N2 repo Open button fully inside the viewport",
+                  n["openRight"] <= n["inner"] and n["openCount"] >= 2, str(n))
+            page.locator(".repo-row [data-prs]").first.click()
+            page.wait_for_selector(".pr-pick", timeout=5000)
+            check("N3 PR picker opens with no overflow at laptop width",
+                  page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.wait_for_timeout(400)
+
+            # ---- Test O: OAuth device-flow one-click connect (roadmap R3) ----
+            # Modal exposes the authorize button even while PAT-connected.
+            page.evaluate("__proofShowView('Repositories')")
+            page.click("#connectBtn")
+            page.wait_for_selector("#connectModal:not([hidden])", timeout=5000)
+            check("O1 connect modal offers one-click authorize",
+                  page.is_visible("#oauthConnectBtn")
+                  and "Authorize with GitHub" in page.inner_text("#oauthConnectBtn"))
+            # O2: honest not-configured state (no client id anywhere)
+            page.evaluate("localStorage.removeItem('pixelproof.gh.client_id')")
+            page.click("#oauthConnectBtn")
+            page.wait_for_selector("#oauthStatus:not([hidden])", timeout=5000)
+            s2 = page.inner_text("#oauthStatus")
+            check("O2 missing client id is an honest setup message",
+                  "client id" in s2 and "paste a token" in s2, s2[:120].replace("\n", " "))
+            # O4: network/CORS failure falls back honestly (client id present)
+            page.evaluate("localStorage.setItem('pixelproof.gh.client_id', 'test-client')")
+            page.route("https://github.com/login/device/code",
+                       lambda route: route.abort("failed"))
+            page.click("#oauthConnectBtn")
+            page.wait_for_function(
+                "() => { const e = document.querySelector('#oauthStatus');"
+                " return e && !e.hidden && /unavailable|blocked/.test(e.innerText); }",
+                timeout=8000)
+            check("O4 blocked authorize falls back to token path",
+                  "paste a token" in page.inner_text("#oauthStatus").lower())
+            page.unroute("https://github.com/login/device/code")
+            # O3: full device flow — code shown, poll pending → token → connected
+            state_oauth = {"polls": 0}
+
+            def _device(route, request):
+                # sync API → sync handler (async handlers never fulfill here)
+                route.fulfill(status=200, content_type="application/json",
+                              headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps({
+                                  "device_code": "dev-code-123", "user_code": "WDJB-MJHT",
+                                  "verification_uri": "https://github.com/login/device",
+                                  "interval": 1, "expires_in": 900}))
+
+            def _token(route, request):
+                state_oauth["polls"] += 1
+                body = ({"error": "authorization_pending"} if state_oauth["polls"] == 1
+                        else {"access_token": "gho_oauth_test", "scope": "repo",
+                              "token_type": "bearer"})
+                route.fulfill(status=200, content_type="application/json",
+                              headers={"Access-Control-Allow-Origin": "*"},
+                              body=json.dumps(body))
+            page.route("https://github.com/login/device/code", _device)
+            page.route("https://github.com/login/oauth/access_token", _token)
+            page.click("#oauthConnectBtn")
+            page.wait_for_function(
+                "() => { const e = document.querySelector('#oauthStatus');"
+                " return e && e.innerText.includes('WDJB-MJHT'); }", timeout=8000)
+            check("O3a device code displayed with verification link",
+                  "github.com/login/device" in page.inner_text("#oauthStatus"))
+            page.wait_for_function(
+                "localStorage.getItem('pixelproof.gh.token') === 'gho_oauth_test'",
+                timeout=12000)
+            page.wait_for_function(
+                "() => document.querySelector('#connectModal').hidden === true",
+                timeout=8000)
+            page.wait_for_function(
+                "() => document.querySelector('#connectBtn')"
+                ".textContent.includes('@tester')", timeout=8000)
+            check("O3b poll exchanged code for token and connected",
+                  state_oauth["polls"] >= 2,
+                  f"polls={state_oauth['polls']}")
+            page.unroute("https://github.com/login/oauth/access_token")
+            page.unroute("https://github.com/login/device/code")
 
             browser.close()
     finally:

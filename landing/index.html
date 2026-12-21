@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="proof-client-id" content="" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0a0c10" />
   <meta name="description" content="PixelProof — the pull request reviewer that runs your code and sees it. It installs, tests, boots and screenshots every PR, measures pixel diffs, and reviews with NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory." />
@@ -332,6 +333,12 @@
       <header><span class="modal-brand"><span class="brand-mark tiny"><i></i><i></i><i></i><i></i></span></span><div><h2 id="connectTitle">Connect GitHub</h2><p>Live Mode dispatches the real PixelProof pipeline against your pull requests.</p></div><button class="icon-btn modal-close" aria-label="Close"><svg><use href="#i-x"/></svg></button></header>
       <div class="connect-body">
         <p class="connect-note">Your token is stored <strong>only in this browser</strong> (localStorage) and is sent exclusively to <code>api.github.com</code> — never to any other host. The pipeline itself runs on GitHub Actions with its own secrets, so the Nebius key never reaches the browser.</p>
+        <div class="oauth-block" id="oauthBlock">
+          <button type="button" class="btn primary oauth-btn" id="oauthConnectBtn"><svg><use href="#i-github"/></svg>Authorize with GitHub</button>
+          <p class="oauth-hint">One-click authorization via GitHub's device flow — no token to paste. Needs an OAuth client id (see README → Live Mode).</p>
+          <div class="oauth-status" id="oauthStatus" role="status" hidden></div>
+          <div class="oauth-divider"><span>or paste a token</span></div>
+        </div>
         <label class="connect-label" for="patInput">Personal access token <span>classic or fine-grained · <code>repo</code> scope</span></label>
         <div class="url-input"><svg><use href="#i-github"/></svg><input id="patInput" type="password" placeholder="ghp_… or github_pat_…" autocomplete="off" spellcheck="false" /></div>
         <a class="pat-help" href="https://github.com/settings/tokens/new?scopes=repo&description=PixelProof%20Live%20Mode" target="_blank" rel="noopener noreferrer">Create a token with repo scope →</a>

@@ -66,7 +66,7 @@ class Settings:
                 "mcr.microsoft.com/playwright:v1.49.0-jammy",
             ),
             artifacts_branch=_env("PROOF_ARTIFACTS_BRANCH", "proof-artifacts"),
-            executor=_env("PROOF_EXECUTOR", "auto"),
+            executor=_env("PROOF_EXECUTOR", "auto"),  # auto|local|docker|ssh
         )
 
     def require_nebius(self) -> None:

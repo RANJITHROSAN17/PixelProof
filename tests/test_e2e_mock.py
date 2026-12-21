@@ -61,17 +61,25 @@ class TestFullPipelineMocked:
         assert (outcome.run_dir / "tests.log").exists()
         assert (outcome.run_dir / "review.md").exists()
         shots = list((outcome.run_dir / "shots").rglob("*.png"))
-        assert len(shots) == 4  # base/head × desktop/mobile
+        assert len(shots) == 16  # base/head × desktop/mobile × 4 scroll segments
 
         # tests on the broken branch are GREEN (that's the demo's punchline)
         assert "FAILED" not in (outcome.run_dir / "tests.log").read_text().splitlines()[0]
 
         # measured filtering: mobile changed → model; desktop unchanged → floor
-        assert len(outcome.capture.pairs) == 1
-        assert outcome.capture.pairs[0].viewport == "mobile"
+        # 4 scroll segments per route×viewport: the fixture change is visible
+        # at every mobile scroll position, desktop stays below the floor.
+        assert len(outcome.capture.pairs) == 4
+        assert all(p.viewport == "mobile" for p in outcome.capture.pairs)
         assert outcome.capture.pairs[0].stats and outcome.capture.pairs[0].stats.ratio > 0.05
-        assert len(outcome.capture.unchanged) == 1
-        assert outcome.capture.unchanged[0].viewport == "desktop"
+        assert len(outcome.capture.unchanged) == 4
+        assert all(p.viewport == "desktop" for p in outcome.capture.unchanged)
+        assert {p.segment for p in outcome.capture.pairs} == {"0", "1", "2", "3"}
+        # axe-core ran on the head render (desktop) and found the fixture's
+        # real heading-order issue — live end-to-end proof of roadmap R1.
+        assert len(outcome.capture.a11y) == 1
+        assert outcome.capture.a11y[0]["ran"] is True
+        assert any(v["id"] for v in outcome.capture.a11y[0]["violations"])
 
         # review
         assert outcome.review["verdict"] == "request_changes"

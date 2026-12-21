@@ -97,8 +97,9 @@ def build_prompt(
         lines = []
         for i, p in enumerate(capture.pairs):
             measured = p.stats.line() if p.stats else "pixel measurement unavailable"
+            seg = f" scroll={p.segment}" if p.segment != "0" else ""
             lines.append(
-                f"Pair {i+1}: route={p.route} viewport={p.viewport} — "
+                f"Pair {i+1}: route={p.route} viewport={p.viewport}{seg} — "
                 f"IMAGE order: BASE (old code), then HEAD (new code). "
                 f"[{measured}]"
             )
@@ -110,6 +111,42 @@ def build_prompt(
         parts.append("## Screenshots (measured before send)\n" + "\n".join(lines))
     elif capture.skipped_reason:
         parts.append(f"## Screenshots\n(skipped: {capture.skipped_reason})")
+
+    ran_entries = [e for e in capture.a11y if e.get("ran")]
+    not_ran = [e for e in capture.a11y if not e.get("ran")]
+    if ran_entries:
+        vlines = []
+        for entry in ran_entries:
+            for v in entry["violations"]:
+                vlines.append(
+                    f"- {entry['route']}: [{v.get('impact') or 'n/a'}] "
+                    f"{v.get('id')} — {v.get('help')} "
+                    f"({v.get('nodes')} node(s), e.g. `{v.get('target')}`)"
+                )
+        clean = sum(
+            1 for e in ran_entries if not e["violations"]
+        )
+        if vlines:
+            tail = (
+                f"\n({clean} of {len(ran_entries)} route render(s) had "
+                "0 violations)" if clean else ""
+            )
+            parts.append(
+                "## Accessibility (axe-core on HEAD)\n"
+                + "\n".join(vlines) + tail
+            )
+        else:
+            parts.append(
+                "## Accessibility (axe-core on HEAD)\n"
+                f"0 violations across {len(ran_entries)} route render(s)."
+            )
+    if not_ran:
+        # never let a failed run masquerade as "0 violations"
+        routes = ", ".join(sorted({e["route"] for e in not_ran}))
+        parts.append(
+            "## Accessibility (axe-core on HEAD)\n"
+            f"(skipped: axe-core could not run on: {routes})"
+        )
 
     if advisories_text:
         parts.append(advisories_text)

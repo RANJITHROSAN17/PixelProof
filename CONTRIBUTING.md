@@ -10,7 +10,7 @@ cd proof
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 playwright install chromium
-pytest                      # 73 tests, fully offline (incl. mocked-model e2e)
+pytest                      # 95 tests, fully offline (incl. mocked-model e2e)
 python scripts/check_views.py  # landing views       53 checks
 python scripts/check_ui.py     # landing UI flows    59 checks
 python scripts/check_audit.py  # full option audit   45 checks

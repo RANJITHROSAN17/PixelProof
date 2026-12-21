@@ -203,7 +203,8 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .breadcrumbs a:hover { color: var(--text); }
 .breadcrumbs svg { width: 12px; height: 12px; color: var(--muted-2); }
 .breadcrumbs span { color: var(--text-2); }
-.topbar-actions { gap: 9px; }
+.topbar-actions { gap: 9px; min-width: 0; }
+.topbar-left { min-width: 0; flex-shrink: 1; }
 .command-trigger {
   height: 34px;
   min-width: 220px;
@@ -547,6 +548,16 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
 .review-modal header p { margin-top: 3px; color: var(--muted); font-size: 9px; }
 .review-modal form { padding: 18px; }
 .review-modal label { display: block; color: var(--text-2); font-size: 9px; font-weight: 600; }
+.oauth-block { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.oauth-btn { width: 100%; justify-content: center; }
+.oauth-hint { font-size: 12px; color: var(--text-3); margin: 0; line-height: 1.5; }
+.oauth-status { font-size: 13px; color: var(--text-2); background: var(--bg-2, #0d1219); border: 1px solid var(--border, #232a34); border-radius: 10px; padding: 10px 12px; line-height: 1.6; }
+.oauth-status a { color: var(--accent, #82d6b6); }
+.oauth-status.error { border-color: rgba(248, 113, 113, .45); color: #fca5a5; }
+.oauth-code { display: inline-block; font-family: ui-monospace, monospace; font-size: 17px; letter-spacing: .12em; color: var(--text); margin-right: 6px; }
+.oauth-wait { color: var(--text-3); font-style: italic; }
+.oauth-divider { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+.oauth-divider::before, .oauth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border, #232a34); }
 .url-input { height: 42px; display: flex; align-items: center; gap: 8px; margin: 7px 0 15px; padding: 0 10px; background: #0c0f14; border: 1px solid var(--line); border-radius: 7px; }
 .url-input:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(110,158,255,.1); }
 .url-input > svg { width: 16px; height: 16px; color: var(--muted); }
@@ -597,6 +608,23 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .review-layout { grid-template-columns: minmax(0, 1fr) 290px; }
   .system-status { display: none; }
+}
+
+/* Laptop band (e.g. 1366px at Windows 125% scaling ≈ 1024–1120 CSS px):
+   the topbar still had the full search trigger + breadcrumbs inside the
+   sidebar-squeezed row → horizontal overflow ("drag to reach Open").
+   Compress the topbar here, before the sidebar collapses at 960. */
+@media (max-width: 1120px) {
+  .command-trigger { min-width: 34px; width: 34px; padding: 0; justify-content: center; }
+  .command-trigger span, .command-trigger kbd { display: none; }
+  .mode-chip { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .breadcrumbs a { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .breadcrumbs { min-width: 0; overflow: hidden; }
+  .topbar-actions { flex: none; }
+  /* Repo actions wrap under the name instead of forcing horizontal scroll */
+  .repo-row { flex-wrap: wrap; }
+  .repo-row .repo-main { flex: 1 1 55%; }
+  .repo-row .repo-act { width: 100%; justify-content: flex-end; }
 }
 
 @media (max-width: 960px) {

@@ -63,17 +63,19 @@ Absent config → ecosystem guessing (`package.json` ⇒ npm, `pyproject.toml` �
 GitHub comments can't host uploads; raw.githubusercontent URLs are stable and
 work in the PR UI without third-party image hosts (also keeps runs offline-safe).
 
-## Phase 2: remote executor on Nebius AI Cloud
+## Phase 2: remote executor on Nebius AI Cloud — **shipped** (`PROOF_EXECUTOR=ssh`)
 
 ```
 orchestrator ──ssh──▶ preemptible VM (docker + playwright preinstalled)
                       └── same DockerSandbox API, just executed remotely
 ```
 
-- Config: `PROOF_SSH_HOST/USER/KEY_PATH` (already in `.env.example`).
-- Implementation: `DockerSandbox` gains an `executor: local | ssh` field;
-  `run_script`/`start_server` prepend `ssh -i key user@host` and the port
-  mapping binds on the VM (capture then targets the VM's forwarded port).
+- Config: `PROOF_SSH_HOST/USER/KEY_PATH/PORT` (`.env.example`).
+- Implementation (shipped): `DockerExecutor(ssh=SshTarget)` — worktree rsynced
+  once, `run_script`/`start_server` run the same docker commands through
+  `ssh -i key user@host`, and `start_server` opens a local port-forward so
+  capture/`_wait_ready` keep targeting `127.0.0.1`. `PROOF_EXECUTOR=ssh`
+  without `PROOF_SSH_HOST` fails loudly; unset → local behavior unchanged.
 - Why preemptible: reviews are short-lived and fault-tolerant (rerun on
   preemption) — cheapest way to stretch the $25 AI Cloud credits.
 - Submission story: "core AI inference on Token Factory; heavy sandbox

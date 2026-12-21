@@ -7,7 +7,7 @@
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)
 [![Live workspace](https://img.shields.io/badge/live-review%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
-[![Tests](https://img.shields.io/badge/tests-73%20passed-brightgreen)](#testing--results)
+[![Tests](https://img.shields.io/badge/tests-95%20passed-brightgreen)](#testing--results)
 [![Showcase runs](https://img.shields.io/badge/showcase%20runs-22%2F22%20green-brightgreen)](https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
@@ -177,22 +177,39 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 ## Testing & results
 
 ```bash
-pytest                                # 73 offline tests (pdiff, executors, prompt, viewer, notify, status, advisories, e2e)
+pytest                                # 95 offline tests (pdiff, executors, prompt, viewer, notify, status, advisories, capture+a11y, ssh executor, proofbench, e2e)
 python scripts/check_views.py         # landing views       53 checks
-python scripts/check_ui.py            # landing UI flows    59 checks
+python scripts/check_ui.py            # landing UI flows    70 checks
 python scripts/check_audit.py         # full option audit   45 checks
 ruff check --select E9,F63,F7,F82 src tests scripts   # real errors only
 python eval/gen_fixtures.py           # build ProofBench synthetic cases
 python eval/run.py --measure          # offline pre-filter metrics (no key needed)
 python eval/run.py --model            # live Nemotron metrics (uses your key)
+python eval/export_sft.py --out data/proofbench_sft.jsonl   # SFT JSONL for fine-tuning
 ```
 
 CI (`.github/workflows/ci.yml`) runs every one of those gates on each push and PR — the badge above is the same suite you run locally.
 
+### Live Mode: one-click connect (OAuth device flow)
+
+The connect modal offers **Authorize with GitHub** (device flow) alongside the
+token paste. It needs a public OAuth client id — the client id is not a secret:
+
+1. Create an OAuth app (Settings → Developer settings → New OAuth App),
+   callback URL = your deployed Pages URL, and enable **Device flow**.
+2. Open the site as `https://…/PixelProof/?client_id=YOUR_ID` once — the id is
+   remembered in this browser (or set it in the `<meta name="proof-client-id">`
+   tag at build time).
+3. Click **Authorize with GitHub** → enter the shown code at
+   `github.com/login/device` → the app stores the token and connects.
+
+Without a client id (or if the browser blocks the request) the modal says so
+honestly and the token path keeps working — no dead ends.
+
 | Check | Result |
 |---|---|
-| Unit + integration suite (`pytest`) | **54/54 passed** (zero network) |
-| Product UI, mocked GitHub (Playwright) | **49/49** — connect, dispatch, parse, post, wizard, fix cards, background runs, exports, picker |
+| Unit + integration suite (`pytest`) | **95/95 passed** (zero network) |
+| Product UI, mocked GitHub (Playwright) | **70/70** — connect (PAT + OAuth device flow), dispatch, parse, post, wizard, fix cards, background runs, exports, picker, laptop-width layout |
 | Workspace views | **53/53** |
 | Deployed Pages audit (live site) | **45/45** — nav, repos, metrics, evidence viewer, integrations, zero console errors |
 | ProofBench measure stage (offline) | **precision 100% · recall 100%** (tp=3 fp=0 tn=2 fn=0) |
@@ -261,10 +278,10 @@ Companion showcase repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN
 - ✅ **Composio notifications** after review post (`notify.py`, Slack default, honest skip/fail)
 - ✅ **Run resilience + real-user UX** — Dependabot secrets, fork guard (green skip + fix instructions), failure→fix cards, in-app setup wizard, background runs with topbar chip, exports (Markdown/JSON), verdict history, session spend
 - ✅ **Leader pack** — merge-gating `proof/visual-review` status, four-suite CI on every push, Tavily **Search + Extract**, Composio **findings → GitHub issue**, live Actions metrics, accessibility pass, tagged `v0.1.0`
-- 🔜 GitHub App / OAuth authorization (drop the PAT for one-click connect)
-- 🔜 Nebius AI Cloud SSH executor (both-products story)
-- 🔜 3-second scroll capture + axe-core accessibility evidence
-- 🔜 **ProofBench as a published benchmark** + fine-tuning Nemotron on evidence-grounded review pairs (Nebius **preemptible GPU VMs** to keep the experiment cheap)
+- ✅ **OAuth one-click connect** — GitHub device flow in the connect modal (`?client_id=` or meta tag; PAT fallback stays; honest blocked/not-configured states) ([`docs/proofbench.md`](docs/proofbench.md) → Live Mode note in README)
+- ✅ **Nebius AI Cloud SSH executor** — `PROOF_SSH_*` runs the same Docker sandbox on a preemptible VM: rsync, remote containers, local port-forward ([`docs/architecture.md`](docs/architecture.md#phase-2-remote-executor-on-nebius-ai-cloud))
+- ✅ **3-second scroll capture + axe-core accessibility evidence** — 4 scroll segments per route×viewport, vendored axe-core, honest skipped/ran reporting ([`docs/proofbench.md`](docs/proofbench.md))
+- ✅ **ProofBench published** — protocol + dataset documented ([`docs/proofbench.md`](docs/proofbench.md)), SFT exporter ([`eval/export_sft.py`](eval/export_sft.py)), fine-tuning on **Nebius preemptible GPU VMs** step-by-step ([`docs/fine-tune-runbook.md`](docs/fine-tune-runbook.md))
 
 ## Contributing
 

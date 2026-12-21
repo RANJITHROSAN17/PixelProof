@@ -39,6 +39,7 @@ class ScreenshotPair:
     base: Path
     head: Path
     stats: PDiffStats | None = None
+    segment: str = "0"   # scroll position index (0 = top … N = bottom)
 
 
 @dataclass
@@ -46,6 +47,10 @@ class CaptureReport:
     pairs: list[ScreenshotPair] = field(default_factory=list)        # sent to model
     unchanged: list[ScreenshotPair] = field(default_factory=list)    # measured, below floor
     skipped_reason: str = ""
+    # axe-core findings on the HEAD UI, one entry per route:
+    # {"route": str, "viewport": str, "violations": [{"id","impact","help","nodes"}]}
+    a11y: list[dict] = field(default_factory=list)
+    a11y_skipped: str = ""
 
     @property
     def images(self) -> list[Path]:
@@ -59,15 +64,52 @@ class CaptureReport:
         return self.pairs + self.unchanged
 
 
+# Scroll fractions of max-scroll: top → bottom in 4 shots (well under the
+# 3-second budget: 4 × ~150ms scroll+shoot per route×viewport).
+SCROLL_SEGMENTS = (0.0, 0.33, 0.66, 1.0)
+
+AXE_FILE = Path(__file__).resolve().parents[2] / "scripts" / "vendor" / "axe.min.js"
+
+
+def _run_axe(page) -> list[dict] | None:
+    """Run vendored axe-core on the current page state.
+
+    Returns normalized violations; `None` means axe did NOT run (missing
+    vendor file or page error) — callers must not report that as "clean"
+    (honest-skip contract, same as the SSH/docker executors)."""
+    if not AXE_FILE.is_file():
+        return None
+    try:
+        page.add_script_tag(content=AXE_FILE.read_text(encoding="utf-8"))
+        raw = page.evaluate(
+            """async () => {
+                 const r = await axe.run(document, {resultTypes: ['violations']});
+                 return r.violations.map(v => ({
+                   id: v.id, impact: v.impact, help: v.help,
+                   nodes: v.nodes.length,
+                   target: (v.nodes[0] && v.nodes[0].target && v.nodes[0].target[0]) || ''
+                 }));
+               }"""
+        )
+        return list(raw or [])
+    except Exception:  # noqa: BLE001 — a11y is best-effort evidence
+        return None
+
+
 def _shoot(
     executor: Executor, cfg: ProofConfig, out_dir: Path
-) -> dict[str, Path]:
-    """Start server, screenshot every route × viewport, stop server."""
+) -> tuple[dict[str, Path], list[dict]]:
+    """Start server, screenshot every route × viewport × scroll segment,
+    run axe-core per route (desktop), stop server.
+
+    Returns (shots, a11y) where shots keys are `route|viewport|segment`.
+    """
     from playwright.sync_api import sync_playwright
 
     out_dir.mkdir(parents=True, exist_ok=True)
     handle = executor.start_server(cfg)
     shots: dict[str, Path] = {}
+    a11y: list[dict] = []
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
@@ -84,17 +126,32 @@ def _shoot(
                         page.wait_for_timeout(1200)
                     _apply_masks(page, cfg)
                     page.wait_for_timeout(400)  # let masks paint
-                    fname = (
-                        route.strip("/").replace("/", "_") or "root"
-                    ) + f"__{vp_name}.png"
-                    path = out_dir / fname
-                    page.screenshot(path=str(path), full_page=False)
-                    shots[f"{route}|{vp_name}"] = path
+                    stem = route.strip("/").replace("/", "_") or "root"
+                    for i, frac in enumerate(SCROLL_SEGMENTS):
+                        page.evaluate(
+                            """(f) => window.scrollTo(
+                                 0, Math.round((document.documentElement.scrollHeight
+                                                - window.innerHeight) * f))""",
+                            frac,
+                        )
+                        page.wait_for_timeout(120)
+                        fname = f"{stem}__{vp_name}__s{i}.png"
+                        path = out_dir / fname
+                        page.screenshot(path=str(path), full_page=False)
+                        shots[f"{route}|{vp_name}|{i}"] = path
+                    if vp_name == "desktop":
+                        violations = _run_axe(page)
+                        a11y.append(
+                            {"route": route, "viewport": vp_name,
+                             "violations": violations or [],
+                             "ran": violations is not None}
+                        )
+                    page.evaluate("window.scrollTo(0, 0)")
                 ctx.close()
             browser.close()
     finally:
         executor.stop_server(handle)
-    return shots
+    return shots, a11y
 
 
 def _apply_masks(page, cfg: ProofConfig) -> None:
@@ -140,21 +197,24 @@ def capture_pairs(
     # server. Feedback-loop speed lives in the workflow instead: warm
     # Playwright cache + concurrency group (see .github/workflows/proof.yml).
     try:
-        base_shots = _shoot(
+        base_shots, _ = _shoot(
             executor_factory(base_wt), cfg, run_dir / "shots" / "base"
         )
-        head_shots = _shoot(
+        head_shots, head_a11y = _shoot(
             executor_factory(head_wt), cfg, run_dir / "shots" / "head"
         )
     except Exception as e:  # noqa: BLE001 — capture is best-effort evidence
         return CaptureReport(skipped_reason=f"screenshot capture failed: {e}")
 
-    report = CaptureReport()
+    report = CaptureReport(a11y=head_a11y)
     for key in sorted(set(base_shots) & set(head_shots)):
-        route, viewport = key.split("|")
+        parts = key.split("|")
+        route, viewport = parts[0], parts[1]
+        segment = parts[2] if len(parts) > 2 else "0"
         pair = ScreenshotPair(
             route=route,
             viewport=viewport,
+            segment=segment,
             base=base_shots[key],
             head=head_shots[key],
         )

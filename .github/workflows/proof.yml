@@ -19,6 +19,12 @@ on:
   repository_dispatch:
     types: [pixelproof-review]
 
+# Latest push wins: rapid commits supersede a stale review instead of
+# stacking full install/test/screenshot runs (CI minutes + model spend).
+concurrency:
+  group: proof-${{ github.event.pull_request.number || github.event.client_payload.pr || inputs.pr || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: write        # push screenshots to proof-artifacts branch
   pull-requests: write   # post the review
@@ -57,6 +63,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # Warm browser cache: `playwright install` becomes a no-op when the
+      # key hits (key includes pyproject.toml → bumps bust the cache).
+      - name: Cache Playwright browsers
+        if: steps.guard.outputs.have_secrets == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pyproject.toml') }}
 
       - name: Install PixelProof from source
         if: steps.guard.outputs.have_secrets == 'true'

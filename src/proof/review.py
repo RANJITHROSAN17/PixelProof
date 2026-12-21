@@ -60,6 +60,10 @@ Rules:
 - Respond with ONLY a JSON object matching the schema you are given."""
 
 
+# Tail of the test log sent to the model — failures live at the end.
+MAX_LOG_CHARS = 6000
+
+
 def build_prompt(
     pr_title: str,
     pr_body: str,
@@ -72,6 +76,12 @@ def build_prompt(
     files_line = ", ".join(
         f"{f['path']} (+{f['add']}/-{f['del']})" for f in diff.files[:40]
     )
+    log_text = test_log or "(no output)"
+    if len(log_text) > MAX_LOG_CHARS:
+        log_text = (
+            log_text[-MAX_LOG_CHARS:]
+            + f"\n…[log truncated — showing last {MAX_LOG_CHARS} chars]"
+        )
     parts = [
         f"## Pull request\nTitle: {pr_title}\nDescription: {(pr_body or '(none)')[:1500]}",
         f"## Changed files ({len(diff.files)})\n{files_line or '(none)'}",
@@ -80,7 +90,7 @@ def build_prompt(
         "## Test run\n"
         + ("PASSED (exit 0)\n" if test_ok else "FAILED (non-zero exit)\n")
         + "```\n"
-        + (test_log or "(no output)")[-6000:]
+        + log_text
         + "\n```",
     ]
     if capture.pairs:

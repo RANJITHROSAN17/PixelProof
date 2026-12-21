@@ -70,6 +70,7 @@
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(45_000), // hung API → failure UX, not a spinner
     });
     if (!res.ok) {
       let detail = `HTTP ${res.status}`;
@@ -555,7 +556,7 @@
       installBtn.disabled = true;
       installBtn.textContent = "Installing…";
       try {
-        const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml");
+        const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml", { signal: AbortSignal.timeout(15_000) });
         if (!res.ok) throw new Error(`couldn't fetch proof.yml (${res.status})`);
         const content = btoa(await res.text());
         await gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {

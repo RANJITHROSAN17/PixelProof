@@ -133,6 +133,12 @@ def capture_pairs(
     if not cfg.dev:
         return CaptureReport(skipped_reason="no dev command — diff+tests only")
 
+    # Sequential BY DESIGN (measured, not lazy): each side's `dev` command
+    # binds the FIXED port from proof.toml (demo-app: `http.server 5173`).
+    # Two worktrees cannot serve concurrently without port negotiation the
+    # config model doesn't have — racing them risks shooting the WRONG
+    # server. Feedback-loop speed lives in the workflow instead: warm
+    # Playwright cache + concurrency group (see .github/workflows/proof.yml).
     try:
         base_shots = _shoot(
             executor_factory(base_wt), cfg, run_dir / "shots" / "base"

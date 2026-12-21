@@ -33,7 +33,7 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('pyproject.toml') }}
 
       - name: Install from source (dev extras)
-        run: pip install --quiet -e ".[dev]"
+        run: pip install --quiet -e ".[dev,notify]"  # notify extra: test_notify needs composio
 
       - name: Lint — real errors only (pyflakes tier)
         run: |

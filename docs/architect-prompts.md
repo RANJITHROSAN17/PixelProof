@@ -147,3 +147,18 @@ release published; all suites green locally.
 
 *Execution order (Phase 3): C → A → B → D — hardening first so the killer
 feature lands on a fast, safe base, then UX, then repo polish.*
+
+
+---
+
+## Phase 3 — Execution log (all four prompts executed)
+
+| # | Commit | Result | Gate |
+|---|--------|--------|------|
+| C | `113fde2` | Workflow concurrency + Playwright cache; `MAX_LOG_CHARS` cap with honest marker; fetch timeouts (45s API / 15s raw); capture parallelism **rejected with in-code rationale** (fixed port in `proof.toml` — racing would screenshot the wrong server) | pytest 59 · views 53 · UI 49 · audit 45 |
+| A | `66b3876` | Merge-gating `proof/visual-review` commit status: pure `status_state()` mapping, best-effort `post_commit_status()` (≤140 chars, target_url → review), `statuses: write` in proof.yml (wizard fetches raw → single source), workspace status chip with pass/fail/not-posted honesty, README + submission docs | pytest 62 · UI 53 (K1–K4) · views 53 · audit 45 |
+| B | `3dec26b` | Skip link + `#main`; shared `__proofTrapFocus` (review/command/lightbox/connect modals); focus store/restore; APG roving tabindex + Arrow/Home/End tabs; `role="alert"` error toasts; verified pre-existing aria-live/dialog/reduced-motion | pytest 62 · UI 59 (L1–L6) · views 53 · audit 45 |
+| D | `fb2f121` + `fdd1940` | `.github/workflows/ci.yml` (four suites + pyflakes ruff, cache, concurrency); suites **moved into the repo** (`scripts/check_{ui,views,audit}.py`, fixture committed, absolute paths → `REPO_ROOT`, audit self-manages its server); CI badge; tests badge 54→62; CONTRIBUTING true numbers + four-gate checklist; issue/PR templates | Local all green · **CI run 50880707393: success (all 11 steps)** |
+
+Notes: one CI iteration was needed (`[dev]` → `[dev,notify]` so `test_notify`
+exercises the real composio path instead of the dependency-missing skip).

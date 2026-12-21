@@ -135,6 +135,7 @@
         </div>
         <div class="topbar-actions">
           <span class="mode-chip" id="modeChip" title="Loading real data from GitHub…">…</span>
+          <button class="run-chip" id="runChip" hidden aria-live="polite"></button>
           <button class="connect-btn" id="connectBtn" aria-label="GitHub connection for Live Mode"><i></i><span>Connect GitHub</span></button>
           <button class="command-trigger" id="commandTrigger" aria-label="Open command menu">
             <svg><use href="#i-search"/></svg><span>Search or jump to…</span><kbd>⌘ K</kbd>
@@ -190,6 +191,7 @@
               <header class="detail-head"><div><span class="eyebrow">VISUAL EVIDENCE</span><h2>Measured screenshot pairs</h2><p>PixelProof captures deterministic before-and-after screenshots, measures the exact change, and only sends meaningful pairs to the model.</p></div><button class="btn secondary" data-tab-jump="review"><svg><use href="#i-eye"/></svg>Open comparison</button></header>
               <div class="evidence-table-wrap"><table class="evidence-table"><thead><tr><th>Route</th><th>Viewport</th><th>Changed</th><th>Bounding box</th><th>Threshold</th><th>Status</th></tr></thead><tbody></tbody></table></div>
               <div class="method-note"><svg><use href="#i-shield"/></svg><div><strong>Deterministic measurement</strong><p>12-level per-channel tolerance · 0.05% noise floor · no model judgment involved in the metric.</p></div></div>
+              <div class="verdict-history" id="verdictHistory" hidden></div>
             </article>
           </section>
 
@@ -291,6 +293,8 @@
         <button data-command="new"><span class="command-icon"><svg><use href="#i-plus"/></svg></span><span><strong>Run a new review</strong><small>Analyze any public GitHub pull request</small></span><kbd>↵</kbd></button>
         <button data-command="rerun"><span class="command-icon"><svg><use href="#i-refresh"/></svg></span><span><strong>Re-run current review</strong><small>Dispatch the pipeline for the current PR</small></span></button>
         <button data-command="evidence"><span class="command-icon"><svg><use href="#i-eye"/></svg></span><span><strong>Open visual evidence</strong><small>Jump to the measured screenshot pair</small></span></button>
+        <button data-command="copy-md"><span class="command-icon"><svg><use href="#i-copy"/></svg></span><span><strong>Copy review as Markdown</strong><small>Put the posted review on your clipboard</small></span></button>
+        <button data-command="dl-json"><span class="command-icon"><svg><use href="#i-expand"/></svg></span><span><strong>Download evidence JSON</strong><small>Verdict, issues, metrics, screenshot pairs</small></span></button>
         <p>CURRENT</p>
         <button data-command="current" id="cmdRecent"><span class="command-icon repo">P</span><span><strong>Loading review…</strong><small>fetched from GitHub</small></span></button>
         <button data-command="runs"><span class="command-icon repo purple-bg"><svg><use href="#i-terminal"/></svg></span><span><strong>Open pipeline runs on GitHub</strong><small>Real workflow runs for the showcase repo</small></span><span class="result-status">↗</span></button>
@@ -305,6 +309,7 @@
       <form id="reviewForm">
         <label for="prUrl">Pull request URL</label>
         <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/4" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
+        <div class="pr-picker" id="prPicker" hidden></div>
         <div class="run-note"><svg><use href="#i-github"/></svg><span><strong>Runs on GitHub Actions</strong> — proof installed from source, balanced depth, executor chosen by the workflow. Evidence: tests + screenshots + pixel diff + advisories.</span></div>
         <div class="review-includes"><span><svg><use href="#i-terminal"/></svg>Run tests</span><span><svg><use href="#i-eye"/></svg>Visual diff</span><span><svg><use href="#i-code"/></svg>Code analysis</span><span><svg><use href="#i-shield"/></svg>Advisories</span></div>
         <footer><button type="button" class="btn secondary modal-close">Cancel</button><button type="submit" class="btn primary"><svg><use href="#i-spark"/></svg>Start review</button></footer>

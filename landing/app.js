@@ -138,7 +138,13 @@
         else toast("This review posted no screenshot pairs");
       }, 250);
     } else if (command === "current") showView("Reviews");
-    else if (command === "runs") {
+    else if (command === "copy-md") {
+      if (window.__proofLive && window.__proofLive.exportMarkdown) window.__proofLive.exportMarkdown();
+      else toast("Live Mode failed to load — refresh the page");
+    } else if (command === "dl-json") {
+      if (window.__proofLive && window.__proofLive.exportJson) window.__proofLive.exportJson();
+      else toast("Live Mode failed to load — refresh the page");
+    } else if (command === "runs") {
       window.open("https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions", "_blank", "noopener");
     }
   }));
@@ -150,6 +156,7 @@
   function openReviewModal() {
     reviewModal.hidden = false;
     reviewForm.hidden = false;
+    document.dispatchEvent(new CustomEvent("proof:review-open"));
     $("#runProgress").hidden = true;
     const liveResultEl = $("#liveResult");
     if (liveResultEl) { liveResultEl.hidden = true; liveResultEl.innerHTML = ""; }

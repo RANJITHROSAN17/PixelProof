@@ -986,3 +986,92 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
 .ov-card-action { cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
 .ov-card-action:hover { border-color: var(--brand); transform: translateY(-2px); }
 .ov-card-action b { color: var(--brand); font-weight: 600; }
+
+
+/* ── topbar run chip (background runs) ──────────────────────────────── */
+.run-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: 260px; overflow: hidden;
+  padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  font: 600 11px/1 var(--font); letter-spacing: .02em;
+  border: 1px solid var(--line); background: var(--card-2); color: var(--text);
+  transition: border-color .15s ease, transform .15s ease;
+}
+.run-chip:hover { border-color: var(--brand); transform: translateY(-1px); }
+.run-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.run-chip.running { border-color: rgba(110,158,255,.4); color: #6e9eff; background: rgba(110,158,255,.08); }
+.run-chip.ready { border-color: rgba(83,223,165,.4); color: var(--green); background: rgba(83,223,165,.08); }
+.run-chip.failed { border-color: rgba(255,107,107,.45); color: var(--err); background: rgba(255,107,107,.08); }
+.chip-spin {
+  width: 11px; height: 11px; flex: 0 0 11px; border-radius: 50%;
+  border: 2px solid rgba(110,158,255,.3); border-top-color: #6e9eff;
+  animation: chip-rotate .8s linear infinite;
+}
+.chip-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: currentColor; }
+@keyframes chip-rotate { to { transform: rotate(360deg); } }
+
+/* ── open-PR picker under the URL field ─────────────────────────────── */
+.pr-picker {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 10px; padding: 10px 12px;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--card-2);
+}
+.pr-picker-label { font: 600 10px/1 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pr-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 320px;
+  padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card-3); color: var(--text);
+  font: 500 12px/1.2 var(--font); text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: border-color .15s ease, background .15s ease;
+}
+.pr-chip:hover { border-color: var(--brand); background: rgba(83,223,165,.08); }
+.pr-chip b { color: var(--brand); font-family: var(--mono); font-size: 11px; }
+
+/* ── result exports + session cost ──────────────────────────────────── */
+.live-export { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.live-export .btn { font-size: 12px; padding: 7px 12px; }
+.session-cost { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.token-scopes {
+  display: inline-block; margin-top: 3px; padding: 2px 7px; border-radius: 999px;
+  background: rgba(110,158,255,.1); border: 1px solid rgba(110,158,255,.3);
+  color: #6e9eff; font: 500 10px/1.4 var(--mono);
+}
+
+/* ── toast action button ────────────────────────────────────────────── */
+.toast-action {
+  margin-left: 10px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+  color: inherit; font: 600 11px/1 var(--font); white-space: nowrap;
+}
+.toast-action:hover { background: rgba(255,255,255,.22); }
+
+/* ── verdict history (evidence tab) ─────────────────────────────────── */
+.verdict-history {
+  margin-top: 16px; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card-2);
+}
+.verdict-history h4 { margin: 0 0 10px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.verdict-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.verdict-history li {
+  display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+  font-size: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.verdict-history li:last-child { border-bottom: 0; padding-bottom: 0; }
+.verdict-history a { color: var(--text); text-decoration: none; }
+.verdict-history a:hover { color: var(--brand); }
+.verdict-history a b { color: var(--brand); text-transform: capitalize; font-family: var(--mono); font-size: 11px; }
+.verdict-history small { color: var(--muted); white-space: nowrap; }
+
+/* ── small screens: new review components ───────────────────────────── */
+@media (max-width: 640px) {
+  .run-chip { max-width: 150px; }
+  .pr-picker { flex-direction: column; align-items: stretch; }
+  .pr-chip { max-width: 100%; }
+  .live-export { flex-direction: column; }
+  .live-export .btn { width: 100%; }
+  .setup-step { flex-direction: column; gap: 6px; }
+  .fix-actions { flex-direction: column; }
+  .fix-actions .btn { width: 100%; text-align: center; }
+  .verdict-history li { flex-direction: column; gap: 2px; }
+}

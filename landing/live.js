@@ -15,27 +15,41 @@
     user: null,
     pendingStart: null,
     poll: null,
+    pollErrors: 0,
     run: null,
     repoMeta: null,
     review: null,
     posting: false,
+    scopes: "",
+    chipMode: null,
+    sessionRuns: new Set(),
+    sessionCost: 0,
   };
+  const DECISIONS_KEY = "pixelproof.decisions.v1";
+  const prPickerCache = {};
 
   // ---------- helpers -----------------------------------------------------
   const esc = (value) =>
     String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function toast(message, kind) {
+  function toast(message, kind, action) {
     const region = $("#toastRegion");
     if (!region) return;
     const node = document.createElement("div");
     node.className = "toast" + (kind === "error" ? " error" : "");
-    node.innerHTML = `<i><svg><use href="#${kind === "error" ? "i-x" : "i-check"}"/></svg></i><span>${esc(message)}</span>`;
+    node.innerHTML = `<i><svg><use href="#${kind === "error" ? "i-x" : "i-check"}"/></svg></i><span>${esc(message)}</span>` +
+      (action ? `<button type="button" class="toast-action">${esc(action.label)}</button>` : "");
+    if (action) {
+      node.querySelector(".toast-action").addEventListener("click", () => {
+        node.remove();
+        action.onClick();
+      });
+    }
     region.appendChild(node);
     window.setTimeout(() => {
       node.classList.add("out");
       window.setTimeout(() => node.remove(), 220);
-    }, 3200);
+    }, action ? 6000 : 3200);
   }
 
   const token = {
@@ -66,6 +80,9 @@
       if (res.status === 401) { token.clear(); syncConnectUi(); }
       throw new Error(detail);
     }
+    if (path === "/user" || path.startsWith("/user?")) {
+      state.scopes = res.headers.get("x-oauth-scopes") || "";
+    }
     return res.status === 204 ? null : res.json();
   }
 
@@ -78,9 +95,14 @@
     const input = $("#patInput");
     if (token.get() && state.user) {
       account.hidden = false;
+      const scopeText = state.scopes
+        ? `token scopes · ${state.scopes}`
+        : "fine-grained token";
       account.innerHTML = `<span class="user-avatar">${esc((state.user.login || "?").slice(0, 2).toUpperCase())}</span>
-        <span><strong>@${esc(state.user.login)}</strong><small>Connected · ${esc(state.user.name || "GitHub")}</small></span>
+        <span><strong>@${esc(state.user.login)}</strong><small>Connected · ${esc(state.user.name || "GitHub")}</small>
+        <small class="token-scopes" title="What this token may do">${esc(scopeText)}</small></span>
         <button type="button" class="btn-link danger" id="patDisconnect">Disconnect</button>`;
+      connectBtn.title = `Connected as @${state.user.login} · ${scopeText}`;
       $("#patDisconnect").addEventListener("click", () => {
         token.clear();
         state.user = null;
@@ -183,6 +205,117 @@
     return { owner: match[1], repo: match[2].replace(/\.git$/i, ""), pr: Number(match[3]) };
   }
 
+  // ---------- topbar run chip (background runs stay visible) ------------
+  function setRunChip(mode, text) {
+    const chip = $("#runChip");
+    state.chipMode = mode;
+    if (!chip) return;
+    if (!mode) { chip.hidden = true; chip.className = "run-chip"; chip.innerHTML = ""; return; }
+    chip.hidden = false;
+    chip.className = `run-chip ${mode}`;
+    chip.innerHTML = mode === "running"
+      ? `<i class="chip-spin"></i><span>${esc(text)}</span>`
+      : `<i class="chip-dot"></i><span>${esc(text)}</span>`;
+  }
+
+  function openExistingResult() {
+    if (!state.review) return;
+    reviewModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    renderResult();
+    showPhase("result");
+    setRunChip(null);
+  }
+
+  function openRunProgress() {
+    reviewModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    showPhase("run");
+    setRunChip(null);
+  }
+
+  // ---------- open-PR picker under the URL field ------------------------
+  async function refreshPrPicker() {
+    const picker = $("#prPicker");
+    const input = $("#prUrl");
+    if (!picker || !input) return;
+    const target = parsePrUrl(input.value);
+    if (!target || !token.get()) { picker.hidden = true; return; }
+    const slug = `${target.owner}/${target.repo}`;
+    if (!prPickerCache[slug]) {
+      try {
+        const pulls = await gh("GET", `/repos/${slug}/pulls?state=open&per_page=6`);
+        prPickerCache[slug] = (Array.isArray(pulls) ? pulls : []).filter((pr) => !pr.draft).slice(0, 5);
+      } catch (_) { prPickerCache[slug] = []; }
+    }
+    const list = prPickerCache[slug];
+    if (!list.length) { picker.hidden = true; return; }
+    picker.hidden = false;
+    picker.innerHTML = `<span class="pr-picker-label">Open PRs · ${esc(slug)}</span>` +
+      list.map((pr) => `<button type="button" class="pr-chip" data-pr="${pr.number}"><b>#${pr.number}</b> ${esc(String(pr.title || "").slice(0, 60))}</button>`).join("");
+    $$(".pr-chip", picker).forEach((btn) => btn.addEventListener("click", () => {
+      input.value = `https://github.com/${slug}/pull/${btn.dataset.pr}`;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      void refreshPrPicker();
+    }));
+  }
+
+  // ---------- verdict history (localStorage, this browser) ---------------
+  function getDecisions() {
+    try { return JSON.parse(localStorage.getItem(DECISIONS_KEY) || "[]"); } catch (_) { return []; }
+  }
+
+  function recordDecision(record) {
+    const list = [record, ...getDecisions().filter((d) => !(d.slug === record.slug && d.pr === record.pr && d.at === record.at))].slice(0, 20);
+    try { localStorage.setItem(DECISIONS_KEY, JSON.stringify(list)); } catch (_) { /* noop */ }
+    renderDecisions();
+  }
+
+  function renderDecisions() {
+    const box = $("#verdictHistory");
+    if (!box) return;
+    const list = getDecisions();
+    if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = `<h4>Your verdicts <span class="live-count">posted from this browser</span></h4><ul>` +
+      list.slice(0, 5).map((d) => `<li>
+        <a href="${esc(d.url || `https://github.com/${d.slug}/pull/${d.pr}`)}" target="_blank" rel="noopener">
+          <b>${esc(String(d.event || "").replace("_", " ").toLowerCase())}</b> ${esc(d.slug)}#${d.pr}</a>
+        <small>${esc(d.at ? new Date(d.at).toLocaleString() : "")}</small>
+      </li>`).join("") + `</ul>`;
+  }
+
+  // ---------- exports ----------------------------------------------------
+  function exportMarkdown() {
+    if (!state.review || !state.review.comment) { toast("No review to export yet", "error"); return; }
+    navigator.clipboard.writeText(state.review.comment.body)
+      .then(() => toast("Review Markdown copied to clipboard"))
+      .catch(() => toast("Copy failed — your browser blocked clipboard access", "error"));
+  }
+
+  function exportJson() {
+    if (!state.review) { toast("No review to export yet", "error"); return; }
+    const { parsed, run, slug, pr, comment } = state.review;
+    const packet = {
+      product: "PixelProof",
+      slug, pr,
+      run: { id: run.id, number: run.run_number, url: run.html_url, conclusion: run.conclusion },
+      review: {
+        url: comment.url, author: comment.user, verdict: parsed.label, summary: parsed.summary,
+        issues: parsed.issues, metrics: parsed.metrics, tests: parsed.tests,
+        pairs: parsed.pairs.map((pair) => ({ caption: pair.caption, stats: pair.stats, base: pair.base, head: pair.head })),
+      },
+      exportedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(packet, null, 2)], { type: "application/json" });
+    const anchor = document.createElement("a");
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = `pixelproof-${slug.replace("/", "-")}-pr${pr}.json`;
+    anchor.click();
+    URL.revokeObjectURL(anchor.href);
+    toast("Evidence packet downloaded");
+  }
+
   function stopPolling() {
     if (state.poll) { window.clearInterval(state.poll); state.poll = null; }
   }
@@ -196,6 +329,7 @@
     const target = parsePrUrl($("#prUrl").value);
     if (!target) { toast("Enter a pull request URL like https://github.com/owner/repo/pull/12", "error"); return; }
     stopPolling();
+    setRunChip(null);
     state.run = null;
     state.review = null;
     state.lastFailedStep = "";
@@ -256,6 +390,7 @@
       ]);
       setProgress("Run dispatched — waiting for GitHub Actions to pick it up…", 50);
       toast("Live run dispatched to GitHub Actions");
+      setRunChip("running", `Reviewing ${slug}#${pr}…`);
 
       const deadline = Date.now() + 15 * 60 * 1000;
       state.poll = window.setInterval(async () => {
@@ -267,6 +402,7 @@
             return;
           }
           const runs = await gh("GET", `/repos/${slug}/actions/runs?per_page=15`);
+          state.pollErrors = 0;
           const run = (runs.workflow_runs || []).find(
             (r) =>
               r.path === workflow.path &&
@@ -282,12 +418,19 @@
             else await failRun(slug, run);
           }
         } catch (error) {
+          state.pollErrors += 1;
+          if (state.pollErrors <= 3 && Date.now() <= deadline) {
+            setProgress(`Connection hiccup — retrying (${state.pollErrors}/3) · ${error.message}`, 60);
+            return;
+          }
           stopPolling();
+          setRunChip(null);
           setProgress(`Polling failed · ${error.message}`, 100);
           toast(`Polling failed · ${error.message}`, "error");
         }
       }, 3000);
     } catch (error) {
+      setRunChip(null);
       setSteps([{ label: "Launch failed", state: "error" }]);
       setProgress(error.message, 100);
       toast(error.message, "error");
@@ -334,6 +477,12 @@
   async function failRun(slug, run) {
     setSteps([{ label: `Pipeline ${run.conclusion}`, state: "error" }]);
     setProgress("The run failed — fixes below.", 100);
+    if (reviewModal.hidden) {
+      setRunChip("failed", `Run failed · view fixes`);
+      toast(`Run failed for ${slug} — fix suggestions ready`, "error", { label: "Show fixes", onClick: openRunProgress });
+    } else {
+      setRunChip(null);
+    }
     const copy = $("#progressCopy");
     let failedStep = state.lastFailedStep || "";
     if (!failedStep) {
@@ -545,9 +694,15 @@
       return;
     }
     state.review = { comment, run, slug, pr, parsed: parseReview(comment.body) };
-    // re-open the modal if the user closed it while the run was in flight
-    reviewModal.hidden = false;
-    document.body.style.overflow = "hidden";
+    if (reviewModal.hidden) {
+      // run finished in the background — chip + toast, no forced modal
+      setRunChip("ready", `Review ready · ${slug}#${pr}`);
+      toast(`Live review ready for ${slug}#${pr}`, "ok", { label: "View results", onClick: openExistingResult });
+    } else {
+      setRunChip(null);
+      reviewModal.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
     const chip = $("#modeChip");
     if (chip) { chip.textContent = `LIVE · ${slug}#${pr}`; chip.classList.add("live"); }
     // re-render the MAIN workspace behind the modal with this real live context
@@ -747,7 +902,12 @@
       ${parsed.tests ? `<h4>Tests</h4><p class="live-tests">${esc(parsed.tests)}</p>` : ""}
       ${praiseHtml}
       <div class="live-cost"><span>COST · RUN</span> ${esc(costBits.join(" · "))} ·
-        <a href="${esc(run.html_url)}" target="_blank" rel="noopener">logs ↗</a></div>
+        <a href="${esc(run.html_url)}" target="_blank" rel="noopener">logs ↗</a>
+        <span class="session-cost" id="sessionCost"></span></div>
+      <div class="live-export">
+        <button type="button" class="btn secondary" id="liveCopyMd"><svg><use href="#i-copy"/></svg>Copy Markdown</button>
+        <button type="button" class="btn secondary" id="liveDlJson"><svg><use href="#i-expand"/></svg>Download evidence JSON</button>
+      </div>
       <div class="live-decision">
         <select id="liveEvent" aria-label="Review decision">
           <option value="APPROVE">✓ Approve</option>
@@ -758,12 +918,25 @@
         <button type="button" class="btn primary" id="livePostBtn"><svg><use href="#i-github"/></svg>Post review to GitHub</button>
         <button type="button" class="btn secondary" id="liveAgainBtn">Run again</button>
       </div>
-      <p class="live-decision-hint">Posts a real review on
+      <p class="live-decision-hint" id="liveHint">Posts a real review on
         <a href="https://github.com/${esc(slug)}/pull/${pr}" target="_blank" rel="noopener">${esc(slug)}#${pr}</a>
         as @${esc((state.user || {}).login || "you")} — visible to everyone.</p>`;
 
     $("#livePostBtn").addEventListener("click", postDecision);
     $("#liveAgainBtn").addEventListener("click", () => startFromUrl());
+    $("#liveCopyMd").addEventListener("click", exportMarkdown);
+    $("#liveDlJson").addEventListener("click", exportJson);
+
+    // session spend tracker (once per run id)
+    if (!state.sessionRuns.has(run.id)) {
+      state.sessionRuns.add(run.id);
+      const money = parseFloat(String(parsed.metrics.money || "").replace(/[^0-9.]/g, ""));
+      if (!Number.isNaN(money)) state.sessionCost += money;
+    }
+    const sessionEl = $("#sessionCost");
+    if (sessionEl) {
+      sessionEl.textContent = ` · SESSION ${state.sessionRuns.size} run${state.sessionRuns.size === 1 ? "" : "s"} · $${state.sessionCost.toFixed(4)}`;
+    }
   }
 
   async function postDecision() {
@@ -777,11 +950,20 @@
     button.disabled = true;
     button.textContent = "Posting…";
     try {
-      await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
+      const posted = await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
         event,
         body: note || fallback,
       });
       button.innerHTML = `<svg><use href="#i-check"/></svg>Posted`;
+      const at = new Date().toISOString();
+      const url = (posted && posted.html_url) || `https://github.com/${slug}/pull/${pr}`;
+      recordDecision({ slug, pr, event, note, at, url });
+      const hint = $("#liveHint");
+      if (hint) {
+        hint.innerHTML = `<svg><use href="#i-check"/></svg> <strong>Posted</strong> —
+          <a href="${esc(url)}" target="_blank" rel="noopener">view your verdict ↗</a>
+          · saved to your verdict history below the evidence tab.`;
+      }
       toast(`Review ${event.toLowerCase().replace("_", " ")} posted to ${slug}#${pr}`);
     } catch (error) {
       button.disabled = false;
@@ -825,6 +1007,23 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !connectModal.hidden) closeConnect();
     });
+    // topbar run chip → jump back into the run or its result
+    const runChip = $("#runChip");
+    if (runChip) runChip.addEventListener("click", () => {
+      if (state.chipMode === "ready" && state.review) openExistingResult();
+      else if (state.chipMode === "failed") openRunProgress();
+      else if (state.chipMode === "running") openRunProgress();
+    });
+    // open-PR picker: refresh when the modal opens, on URL edits, after auth
+    document.addEventListener("proof:review-open", () => void refreshPrPicker());
+    document.addEventListener("proof:auth", () => void refreshPrPicker());
+    let pickerTimer = null;
+    const prUrlForPicker = $("#prUrl");
+    if (prUrlForPicker) prUrlForPicker.addEventListener("input", () => {
+      window.clearTimeout(pickerTimer);
+      pickerTimer = window.setTimeout(() => void refreshPrPicker(), 350);
+    });
+    renderDecisions();
     // expose handoff for app.js + views.js
     window.__proofLive = {
       startFromUrl,
@@ -832,17 +1031,23 @@
       gh,
       parseReview,
       postReviewTo: async (slug, pr, event, body) => {
-        await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
+        const posted = await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
           event,
           body: body || "PixelProof live review — see the automated review above for evidence, visuals and cost.",
         });
-        return true;
+        const url = (posted && posted.html_url) || `https://github.com/${slug}/pull/${pr}`;
+        recordDecision({ slug, pr, event, note: body || "", at: new Date().toISOString(), url });
+        return url;
       },
       isConnected: () => !!token.get() && !!state.user,
       getUser: () => state.user,
       getReview: () => state.review,
       hasLiveReview: () => !!state.review,
       refreshAuth: () => void syncConnectUi(),
+      exportMarkdown,
+      exportJson,
+      viewRun: openExistingResult,
+      getDecisions,
     };
     void syncConnectUi();
   }

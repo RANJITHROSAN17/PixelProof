@@ -234,7 +234,7 @@ def review_worktrees(
         run_id = run_dir.name
         try:
             urls = push_artifacts(settings, owner, repo, capture.images, run_id)
-            if urls:
+            if urls and capture.pairs:
                 embed = ["\n#### Evidence screenshots (BASE → HEAD)\n"]
                 for p in capture.pairs:
                     embed.append(f"**{p.route} · {p.viewport}**"
@@ -245,6 +245,23 @@ def review_worktrees(
                         embed.append(f"![head]({urls[p.head]})")
                     embed.append("")
                 markdown += "\n".join(embed)
+                save_review(run_dir, result, markdown)
+            elif not capture.pairs:
+                # honest fallback: never publish a review that silently omits visuals
+                reason = capture.skipped_reason or "capture produced no screenshot pairs"
+                markdown += (
+                    "\n#### Evidence screenshots (BASE → HEAD)\n"
+                    f"- ⚠️ **Not captured this run** — {reason}. "
+                    "Re-run the review to build viewport diffs; the code, test and "
+                    "advisory evidence above is unaffected.\n"
+                )
+                save_review(run_dir, result, markdown)
+            else:
+                markdown += (
+                    "\n#### Evidence screenshots (BASE → HEAD)\n"
+                    "- ⚠️ Screenshots were captured, but the artifact upload to "
+                    "`proof-artifacts` failed — see the run log and re-run.\n"
+                )
                 save_review(run_dir, result, markdown)
             review_url = post_review(
                 settings, owner, repo, number,

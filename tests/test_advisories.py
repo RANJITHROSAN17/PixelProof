@@ -116,3 +116,52 @@ class TestRender:
         p = build_prompt("t", "", d, "", True, CaptureReport(skipped_reason="x"),
                          advisories_text="## Dependency advisories\n- express CVE")
         assert "Dependency advisories" in p
+
+
+class TestExtractEndpoint:
+    """Tavily Extract deepens Search hits — best-effort, never destructive."""
+
+    def _search(self, query, key):
+        if "express" in query:
+            return [{
+                "title": "CVE-2024-1234: express open redirect",
+                "url": "https://nvd.nist.gov/CVE-2024-1234",
+                "content": "snippet…",
+            }]
+        return []
+
+    def test_extract_deepens_top_hits(self):
+        seen = {}
+
+        def fake_extract(urls, key):
+            seen["urls"] = list(urls)
+            return {u: f"FULL CONTENT for {u}" for u in urls}
+
+        rep = fetch_advisories(PKG_DIFF, "k", search_fn=self._search,
+                               extract_fn=fake_extract)
+        assert rep.extracted_pages >= 1
+        assert seen["urls"] and len(seen["urls"]) <= 2  # MAX_EXTRACT_URLS cap
+        deepened = next(f for f in rep.findings if f.extracted)
+        assert "FULL CONTENT" in deepened.extracted
+        prompt = advisories_to_prompt(rep)
+        assert "Search + Extract" in prompt
+        assert "extracted:" in prompt
+        assert "Search + Extract" in advisories_to_markdown(rep)
+
+    def test_extract_failure_keeps_search_evidence(self):
+        def boom(urls, key):
+            raise RuntimeError("rate limited")
+
+        rep = fetch_advisories(PKG_DIFF, "k", search_fn=self._search,
+                               extract_fn=boom)
+        assert rep.findings                      # search evidence stands
+        assert rep.extracted_pages == 0
+        assert "Extract failed" in rep.extract_note
+        assert "Extract failed" in advisories_to_prompt(rep)
+
+    def test_search_stubbed_means_no_extract_network(self):
+        # Injecting search_fn stubs the network — no silent HTTP in tests.
+        rep = fetch_advisories(PKG_DIFF, "k", search_fn=self._search)
+        assert rep.extracted_pages == 0
+        assert rep.extract_note == ""
+        assert "via Tavily Search)" in advisories_to_prompt(rep)

@@ -765,6 +765,30 @@
     return (end < 0 ? rest : rest.slice(0, end)).trim();
   }
 
+  // Live pipeline statistics straight from the Actions runs API. Public
+  // repos read fine without a token (a connected PAT raises the budget).
+  // Throws on any failure so callers can fall back to the committed
+  // snapshot — never invent numbers.
+  async function fetchRunStats() {
+    const slug = (window.__proofData && window.__proofData.DEFAULT_REPO)
+      || "RANJITHROSAN17/pixelproof-demo-app";
+    const t = token.get();
+    const headers = {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (t) headers.Authorization = `Bearer ${t}`;
+    const res = await fetch(
+      `${API}/repos/${slug}/actions/workflows/pixelproof.yml/runs?per_page=30`,
+      { headers, signal: AbortSignal.timeout(15_000) },
+    );
+    if (!res.ok) throw new Error(`workflow runs HTTP ${res.status}`);
+    const data = await res.json();
+    const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+    if (!runs.length && !data.total_count) throw new Error("no run data in response");
+    return { runs, runsTotal: data.total_count || runs.length, source: "live" };
+  }
+
   // Merge gate: surface the proof/visual-review commit status when present.
   // Honest states only: shown when posted, "not posted" when the API says so,
   // hidden entirely when we cannot know (no token / rate-limited / offline).
@@ -1080,6 +1104,7 @@
       gh,
       parseReview,
       toast,
+      fetchRunStats,
       refreshProofStatus: syncProofStatus,
       postReviewTo: async (slug, pr, event, body) => {
         const posted = await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {

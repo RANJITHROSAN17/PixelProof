@@ -216,11 +216,27 @@
     const grid = $("#metricsGrid");
     const bars = $("#metricsBars");
     const sub = $("#metricsSub");
-    sub.textContent = "Real numbers from GitHub Actions runs on the showcase pipeline.";
     grid.innerHTML = metricTile("Loading", "…", "Fetching run statistics from GitHub", "public");
     try {
       const ctx = await data().loadShowcase();
-      const rs = ctx.runs || [];
+      const snapSource = ctx.source;
+      let rs = ctx.runs || [];
+      let runsTotal = ctx.runsTotal;
+      let runSource = ctx.source;
+      // Live first: real Actions runs via the API; snapshot only as a
+      // labeled fallback (quota/offline) — numbers are never invented.
+      const l = live();
+      if (l && l.fetchRunStats) {
+        try {
+          const stats = await l.fetchRunStats();
+          rs = stats.runs;
+          runsTotal = stats.runsTotal;
+          runSource = stats.source;
+        } catch (_) { /* fall back to the committed snapshot below */ }
+      }
+      sub.textContent = runSource === "live"
+        ? "Live from the GitHub Actions runs API (30-run window) on the showcase pipeline."
+        : "Committed snapshot — the live runs API was unreachable (quota/offline). Real, timestamped numbers; never invented.";
       const done = rs.filter((r) => r.status === "completed");
       const ok = done.filter((r) => r.conclusion === "success").length;
       const durs = done.map((r) => (Date.parse(r.updated_at) - Date.parse(r.created_at)) / 1000).filter((d) => d > 0);
@@ -228,10 +244,10 @@
       const rate = done.length ? Math.round((ok / done.length) * 100) : 0;
       const botReviews = ctx.prs ? ctx.prs.length : 0;
       grid.innerHTML =
-        metricTile("Pipeline runs", String(ctx.runsTotal), `${ok} succeeded · ${done.length - ok} failed in last ${rs.length}`, ctx.source) +
-        metricTile("Success rate", `${rate}%`, "completed runs in fetched window", ctx.source) +
-        metricTile("Avg run time", `${avg}s`, "dispatch → conclusion", ctx.source) +
-        metricTile("Pull requests", String(botReviews), `${ctx.openCount} open · ${ctx.prs.length - ctx.openCount} closed/merged`, ctx.source);
+        metricTile("Pipeline runs", String(runsTotal), `${ok} succeeded · ${done.length - ok} failed in last ${rs.length}`, runSource) +
+        metricTile("Success rate", `${rate}%`, "completed runs in fetched window", runSource) +
+        metricTile("Avg run time", `${avg}s`, "dispatch → conclusion", runSource) +
+        metricTile("Pull requests", String(botReviews), `${ctx.openCount} open · ${ctx.prs.length - ctx.openCount} closed/merged`, snapSource);
       const last5 = rs.slice(0, 5).reverse();
       bars.innerHTML = `<h3>Last runs</h3>` + (last5.length
         ? last5.map((r) => {
@@ -244,6 +260,7 @@
     } catch (error) {
       grid.innerHTML = metricTile("Couldn't load", "—", error.message, "snapshot");
       bars.innerHTML = "";
+      sub.textContent = "Run statistics unavailable — showing no numbers rather than invented ones.";
     }
   }
 
@@ -304,7 +321,7 @@
           <span class="ic-name"><svg><use href="#i-shield"/></svg>Tavily · advisories</span>
           ${tavStatus}
         </div>
-        <p>Search endpoint checks changed dependencies for CVEs/advisories (evidence #4). ${hasTavilySecret ? "TAVILY_API_KEY is present in Actions secrets (name only)." : "Wired via TAVILY_API_KEY in Actions secrets; the step skips gracefully without a key."}</p>
+        <p><strong>Search + Extract endpoints</strong>: Search finds CVE/advisory hits for changed dependencies, Extract pulls the advisory page text for citation (evidence #4). ${hasTavilySecret ? "TAVILY_API_KEY is present in Actions secrets (name only)." : "Wired via TAVILY_API_KEY in Actions secrets; the step skips gracefully without a key."}</p>
         <div class="ic-foot">${wfLink}<a href="https://www.tavily.com" target="_blank" rel="noopener"><code>tavily.com</code></a></div>
       </div>
       <div class="integ-card">
@@ -312,7 +329,7 @@
           <span class="ic-name"><svg><use href="#i-plug"/></svg>Composio · notifications</span>
           ${compStatus}
         </div>
-        <p>After each review posts, the pipeline pushes the verdict to a connected app (Slack, Gmail, Linear …) through Composio's tools API. ${hasComposioSecret ? "COMPOSIO_API_KEY is present in Actions secrets (name only)." : "Requires the COMPOSIO_API_KEY secret"} and an account connected in the Composio dashboard for user <code>pixelproof</code>. Skips honestly when either is missing.</p>
+        <p>After each review posts, the pipeline pushes the verdict to a connected app (Slack default) through Composio's tools API — and with <code>PROOF_FOLLOWUP_ISSUE=1</code>, a changes-requested verdict <strong>creates a GitHub issue with every finding</strong> (GitHub toolkit). ${hasComposioSecret ? "COMPOSIO_API_KEY is present in Actions secrets (name only)." : "Requires the COMPOSIO_API_KEY secret"} and an account connected in the Composio dashboard for user <code>pixelproof</code>. Skips honestly when either is missing.</p>
         <div class="ic-foot">${wfLink}<a href="https://app.composio.dev" target="_blank" rel="noopener"><code>app.composio.dev</code></a></div>
       </div>`;
 

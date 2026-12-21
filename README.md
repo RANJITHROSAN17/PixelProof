@@ -7,7 +7,7 @@
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)
 [![Live workspace](https://img.shields.io/badge/live-review%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
-[![Tests](https://img.shields.io/badge/tests-62%20passed-brightgreen)](#testing--results)
+[![Tests](https://img.shields.io/badge/tests-73%20passed-brightgreen)](#testing--results)
 [![Showcase runs](https://img.shields.io/badge/showcase%20runs-22%2F22%20green-brightgreen)](https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
@@ -92,6 +92,18 @@ PR opened ──▶ clone base + head ──▶ unified diff
 
 Market research + honest limitations: [`docs/competitive-analysis.md`](docs/competitive-analysis.md).
 
+## Pricing — the business
+
+**Free forever** for individuals and public open source. **Usage-based** for teams — cost-plus on real inference:
+
+| Plan | Price | What you get |
+|---|---|---|
+| **OSS** | $0 | Unlimited reviews on public repos (you bring a Nebius key) |
+| **Team** | **$0.005 / review** | Hosted pipeline, status-check gating, Slack/Composio notifications, no seat count, no per-seat tax |
+| **Enterprise** | cost-plus + support | Self-hosted / Nebius AI Cloud VM executor, SSO, audit export |
+
+The math that kills incumbents: **10,000 reviews/month = $50** versus CodeRabbit/Greptile/Qodo at **$24–72 × seats** — a5-person team pays **$1,440–4,320/year** there versus **~$600/year** here, *and* those tools don't run your code. Our cost basis is ≈$0.002/review on Nebius Token Factory, so the margin is honest and auditable per run (every review footer prints the exact spend).
+
 ## Quickstart
 
 ```bash
@@ -165,7 +177,7 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 ## Testing & results
 
 ```bash
-pytest                                # 62 offline tests (pdiff, executors, prompt, viewer, notify, status, e2e)
+pytest                                # 73 offline tests (pdiff, executors, prompt, viewer, notify, status, advisories, e2e)
 python scripts/check_views.py         # landing views       53 checks
 python scripts/check_ui.py            # landing UI flows    59 checks
 python scripts/check_audit.py         # full option audit   45 checks
@@ -192,8 +204,8 @@ CI (`.github/workflows/ci.yml`) runs every one of those gates on each push and P
 
 - **GitHub** — Actions as the compute plane (`workflow_dispatch` / `repository_dispatch` / `pull_request`), REST API from the UI for dispatch, polling, reading and posting reviews. Artifacts pushed to a `proof-artifacts` branch.
 - **Nebius Token Factory** — the *only* inference path (see below).
-- **Tavily** — Search endpoint for dependency CVE/advisory evidence.
-- **Composio** — post-review team notifications through connected apps (see [`docs/nebius-usage.md`](docs/nebius-usage.md)).
+- **Tavily** — **Search + Extract** endpoints: Search finds dependency CVE/advisory hits, Extract pulls the advisory page text so the model cites real content, not snippets (`src/proof/advisories.py`).
+- **Composio** — post-review team notifications (Slack default) **and opt-in follow-up issues**: `PROOF_FOLLOWUP_ISSUE=1` turns a `request_changes` verdict's findings into a tracked GitHub issue via the GitHub toolkit (`src/proof/notify.py`). See [`docs/nebius-usage.md`](docs/nebius-usage.md).
 
 ## How Nebius is used (the heart, not a bolt-on)
 
@@ -248,9 +260,11 @@ Companion showcase repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN
 - ✅ Live Mode — connect → open-PR picker → dispatch → live steps → parsed review → real decision posting
 - ✅ **Composio notifications** after review post (`notify.py`, Slack default, honest skip/fail)
 - ✅ **Run resilience + real-user UX** — Dependabot secrets, fork guard (green skip + fix instructions), failure→fix cards, in-app setup wizard, background runs with topbar chip, exports (Markdown/JSON), verdict history, session spend
+- ✅ **Leader pack** — merge-gating `proof/visual-review` status, four-suite CI on every push, Tavily **Search + Extract**, Composio **findings → GitHub issue**, live Actions metrics, accessibility pass, tagged `v0.1.0`
 - 🔜 GitHub App / OAuth authorization (drop the PAT for one-click connect)
 - 🔜 Nebius AI Cloud SSH executor (both-products story)
 - 🔜 3-second scroll capture + axe-core accessibility evidence
+- 🔜 **ProofBench as a published benchmark** + fine-tuning Nemotron on evidence-grounded review pairs (Nebius **preemptible GPU VMs** to keep the experiment cheap)
 
 ## Contributing
 

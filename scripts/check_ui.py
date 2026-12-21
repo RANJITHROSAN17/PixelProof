@@ -146,6 +146,21 @@ def run():
                             "description": "Proof changes requested · 3 issues (1 visual) · ~$0.0020",
                             "target_url": "https://github.com/tester/demo/pull/2#pullrequestreview-1",
                         }]})
+                elif method == "GET" and "/actions/workflows/pixelproof.yml/runs" in path:
+                    if state.get("runs_fail"):
+                        ok({"message": "server error"}, 500)
+                    else:
+                        runs = []
+                        for n in range(3):
+                            runs.append({
+                                "id": 900 + n, "run_number": 20 + n,
+                                "event": "pull_request", "status": "completed",
+                                "conclusion": "success" if n < 2 else "failure",
+                                "created_at": "2026-12-21T10:00:00Z",
+                                "updated_at": "2026-12-21T10:01:00Z",
+                                "html_url": "https://github.com/tester/demo/actions/runs/900",
+                            })
+                        ok({"total_count": 22, "workflow_runs": runs})
                 else:
                     ok({})
 
@@ -437,6 +452,29 @@ def run():
             check("L6 error toast carries role=alert",
                   bool(alert_txt) and "integration check failed" in alert_txt,
                   str(alert_txt))
+
+            # ---- Test M: live metrics from the Actions runs API ----
+            page.evaluate("__proofShowView('Metrics')")
+            page.wait_for_function(
+                "() => { const g = document.getElementById('metricsGrid');"
+                " return g && /pipeline runs/i.test(g.innerText) && /LIVE/.test(g.innerText); }",
+                timeout=8000)
+            mt = page.inner_text("#metricsGrid")
+            check("M1 metrics render LIVE from the runs API",
+                  "22" in mt and "LIVE" in mt, mt[:140].replace("\n", " "))
+            check("M2 success rate + avg computed from live runs",
+                  "67%" in mt and "60s" in mt, mt[:140].replace("\n", " "))
+            state["runs_fail"] = True
+            page.evaluate("__proofShowView('Metrics')")
+            page.wait_for_function(
+                "() => { const g = document.getElementById('metricsGrid');"
+                " return g && !/LIVE/.test(g.innerText) && /pipeline runs/i.test(g.innerText); }",
+                timeout=8000)
+            mt2 = page.inner_text("#metricsGrid")
+            check("M3 API failure drops to a labeled non-live source",
+                  "LIVE" not in mt2 and ("SNAPSHOT" in mt2 or "GITHUB" in mt2),
+                  mt2[:140].replace("\n", " "))
+            state["runs_fail"] = False
 
             browser.close()
     finally:

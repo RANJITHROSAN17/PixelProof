@@ -32,7 +32,11 @@ Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates a
 
 **NVIDIA track (Nemotron 3.5 Super VL).** Model version `nvidia/Nemotron-3.5-Super-VL`, hosting provider **Nebius Token Factory** (public endpoint). Contribution is central, not decorative: the model's *vision* is the only way Proof can classify BASE/HEAD screenshot pairs — the demo shows it catching a mobile-only header overlap that the project's own test suite passes. Demonstrated in `src/proof/review.py`, `scripts/e2e_mock.py`, and the demo video.
 
-**Results so far (offline harness, `eval/`).** ProofBench measure stage: **precision 100%, recall 100%** (3 TP / 0 FP / 2 TN / 0 FN) separating true visual regressions from antialiasing noise; full pipeline integration suite green (**54 tests**, zero network); the live showcase repo runs **22/22 green** and catches a real 18.25%-pixel mobile regression with tests green.
+**Results so far (offline harness, `eval/`).** ProofBench measure stage: **precision 100%, recall 100%** (3 TP / 0 FP / 2 TN / 0 FN) separating true visual regressions from antialiasing noise; full pipeline integration suite green (**73 tests**, zero network); the live showcase repo runs **22/22 green** and catches a real 18.25%-pixel mobile regression with tests green.
+
+**Business model.** Free for individuals and public OSS; **$0.005 per review** for teams (cost-plus on real inference — our basis is ≈$0.002/review, printed in every review footer). No seats:10k reviews/month = $50 versus $1,440–4,320/year for a 5-person team on seat-priced incumbents that don't run your code.
+
+**Open-intelligence contribution.** ProofBench (`eval/`) — a reproducible synthetic visual-regression benchmark with a published precision/recall protocol — plus the evidence-caps discipline (`MAX_MODEL_PAIRS`, `MAX_LOG_CHARS`, diff caps) as reusable review-pipeline hygiene. Roadmap: release ProofBench as a standalone dataset and fine-tune Nemotron on evidence-grounded review pairs using **Nebius preemptible GPU VMs** to keep the experiment cheap.
 
 ## Try it
 
@@ -51,8 +55,8 @@ proof review-local ../proof-demo-app --base main --head fix/mobile-nav  # live m
 
 - [x] **Nebius Token Factory** — core inference (required)
 - [x] **NVIDIA — Nemotron 3.5 Super VL** — review model (Best Use of NVIDIA track)
-- [x] **Tavily** — Search endpoint: changed dependencies are extracted from the unified diff and queried for CVEs/advisories; findings render as a sourced "Dependency advisories" section and enter the model's evidence packet (`src/proof/advisories.py`). *Key configured (local `.env` + demo-repo Actions secret) and verified end-to-end: a real dependency diff returned live CVE/advisory findings through the Search endpoint; other repos just add their own `TAVILY_API_KEY` (Builder Program credits cover it).*
-- [x] **Composio** — post-review team notifications through connected apps (`src/proof/notify.py`: default `SLACK_SEND_MESSAGE`, env-overridable; missing connected account → honest *skipped*, never a failed run). *Key in local `.env` + Actions + Dependabot secrets; SDK validated live.*
+- [x] **Tavily** — **endpoints used: Search + Extract.** Changed dependencies are extracted from the unified diff and queried through the **Search endpoint** for CVEs/advisories; the strongest hits are then deepened with the **Extract endpoint** so the model cites the actual advisory page text instead of a search snippet. Findings render as a sourced "Dependency advisories" section and enter the model's evidence packet (`src/proof/advisories.py`). *Key configured (local `.env` + demo-repo Actions secret) and verified end-to-end: a real dependency diff returned live CVE/advisory findings; other repos just add their own `TAVILY_API_KEY` (Builder Program credits cover it).*
+- [x] **Composio** — **toolkits/tools used: Slack toolkit (`SLACK_SEND_MESSAGE`) + GitHub toolkit (`GITHUB_CREATE_ISSUE`).** After each review the pipeline pushes the verdict to a connected Slack channel; with the repo variable `PROOF_FOLLOWUP_ISSUE=1` a `request_changes` verdict goes further and **creates a GitHub issue containing every finding with its evidence and suggested fix** — the review becomes tracked work, not a comment that scrolls away (`src/proof/notify.py`). Missing key/package/connected account → honest *skipped*, never a failed run. *Key in local `.env` + Actions + Dependabot secrets; SDK validated live.*
 
 ## Feedback questions (draft answers)
 

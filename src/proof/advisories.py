@@ -1,10 +1,16 @@
 """Dependency advisory evidence via Tavily (Best Use of Tavily track).
 
 When a PR changes dependencies, Proof extracts the affected packages from
-the unified diff and searches Tavily (Search endpoint) for CVEs /
-advisories on the *new* versions. Findings become a fourth evidence type
-in the review packet — the model can cite them, and they render in the
-markdown as a "Dependency advisories" section with sources.
+the unified diff and searches Tavily (**Search endpoint**) for CVEs /
+advisories on the *new* versions. The strongest hits are then deepened
+with the Tavily **Extract endpoint** — the actual advisory page content
+becomes citable evidence instead of a search snippet. Findings become a
+fourth evidence type in the review packet — the model can cite them, and
+they render in the markdown as a "Dependency advisories" section with
+sources.
+
+Endpoints used: Search (find) + Extract (read) — both best-effort: an
+Extract failure never discards Search evidence.
 
 Graceful degradation (Parth: failures are evidence, not crashes):
   * no TAVILY_API_KEY      → step skipped, review proceeds
@@ -21,10 +27,12 @@ from typing import Any, Callable
 import httpx
 
 TAVILY_ENDPOINT = "https://api.tavily.com/search"
+TAVILY_EXTRACT_ENDPOINT = "https://api.tavily.com/extract"
 
 # Hard cap: keep a review cheap even on dependency-heavy PRs.
 MAX_QUERIES = 4
 MAX_RESULTS_PER_QUERY = 3
+MAX_EXTRACT_URLS = 2  # Extract costs more per call — deepen only the top hits
 
 # Ecosystem filename detection
 _PKG_FILES = ("package.json", "package-lock.json", "yarn.lock",
@@ -48,11 +56,13 @@ class Finding:
     title: str
     url: str
     snippet: str = ""
+    extracted: str = ""  # Tavily Extract page content (best-effort)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "package": self.package, "version": self.version,
             "title": self.title, "url": self.url, "snippet": self.snippet,
+            "extracted": self.extracted,
         }
 
 
@@ -61,6 +71,8 @@ class AdvisoryReport:
     findings: list[Finding] = field(default_factory=list)
     deps_checked: list[str] = field(default_factory=list)
     skipped_reason: str = ""
+    extracted_pages: int = 0   # how many findings got the Extract treatment
+    extract_note: str = ""     # honest note when Extract could not run
 
     @property
     def ok(self) -> bool:
@@ -170,12 +182,35 @@ def _default_search(query: str, api_key: str, timeout: float = 15.0) -> list[dic
     return data.get("results", []) or []
 
 
+def _default_extract(urls: list[str], api_key: str, timeout: float = 15.0) -> dict[str, str]:
+    """Tavily Extract endpoint: url -> raw page content. Best-effort."""
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    body: dict[str, Any] = {"urls": urls, "max_results": len(urls)}
+    r = httpx.post(TAVILY_EXTRACT_ENDPOINT, headers=headers, json=body, timeout=timeout)
+    if r.status_code in (401, 403):
+        body["api_key"] = api_key
+        r = httpx.post(TAVILY_EXTRACT_ENDPOINT, json=body, timeout=timeout)
+    r.raise_for_status()
+    out: dict[str, str] = {}
+    for item in r.json().get("results", []) or []:
+        u = str(item.get("url", ""))
+        content = str(item.get("raw_content") or item.get("content") or "")
+        if u and content:
+            out[u] = content
+    return out
+
+
 def fetch_advisories(
     diff_patch: str,
     api_key: str,
     search_fn: Callable[[str, str], list[dict]] | None = None,
+    extract_fn: Callable[[list[str], str], dict[str, str]] | None = None,
 ) -> AdvisoryReport:
-    """Extract changed deps → search advisories for the new versions."""
+    """Extract changed deps → search advisories → deepen top hits with Extract.
+
+    Network policy: both endpoints run on the default (production) path.
+    Injecting `search_fn` stubs the network — Extract then only runs when
+    `extract_fn` is also provided (keeps offline tests offline)."""
     if not api_key:
         return AdvisoryReport(skipped_reason="no TAVILY_API_KEY")
     changes = extract_dep_changes(diff_patch)
@@ -183,6 +218,9 @@ def fetch_advisories(
         return AdvisoryReport(skipped_reason="no dependency changes in this diff")
 
     search = search_fn or (lambda q, k: _default_search(q, k))
+    extract = extract_fn
+    if extract is None and search_fn is None:
+        extract = _default_extract  # default path = real network, both endpoints
     report = AdvisoryReport(
         deps_checked=[f"{c.name}@{c.new or '?'}" for c in changes]
     )
@@ -208,6 +246,25 @@ def fetch_advisories(
                 url=str(res.get("url", "")),
                 snippet=str(res.get("content", ""))[:300],
             ))
+
+    # Deepen the strongest hits with the Extract endpoint (best-effort:
+    # an Extract failure never discards the Search evidence above).
+    if report.findings and extract is not None:
+        urls: list[str] = []
+        for f in report.findings:
+            if f.url and f.url not in urls:
+                urls.append(f.url)
+        try:
+            pages = extract(urls[:MAX_EXTRACT_URLS], api_key) or {}
+            for f in report.findings:
+                content = pages.get(f.url, "")
+                if content:
+                    f.extracted = str(content)[:600]
+                    report.extracted_pages += 1
+            if not report.extracted_pages:
+                report.extract_note = "Extract returned no content for the top hits"
+        except Exception as e:  # noqa: BLE001 — search evidence stands alone
+            report.extract_note = f"Extract failed ({str(e)[:120]}) — using Search snippets"
     return report
 
 
@@ -222,14 +279,18 @@ def advisories_to_prompt(report: AdvisoryReport) -> str:
             f"Tavily checked: {', '.join(report.deps_checked) or '—'} — "
             "no known CVEs/advisories found for the new versions."
         )
+    endpoints = "Search + Extract" if report.extracted_pages else "Search"
     lines = [
-        "## Dependency advisories (via Tavily Search)",
+        f"## Dependency advisories (via Tavily {endpoints})",
         f"Checked: {', '.join(report.deps_checked)}",
     ]
     for f in report.findings:
-        lines.append(
-            f"- **{f.package}@{f.version}** — {f.title}\n  source: {f.url}"
-        )
+        entry = f"- **{f.package}@{f.version}** — {f.title}\n  source: {f.url}"
+        if f.extracted:
+            entry += f"\n  extracted: {f.extracted}"
+        lines.append(entry)
+    if report.extract_note:
+        lines.append(f"(extract note: {report.extract_note})")
     return "\n".join(lines)
 
 
@@ -238,7 +299,10 @@ def advisories_to_markdown(report: AdvisoryReport) -> str:
         return ""
     if not report.findings:
         return ""
-    lines = ["", "#### 🔒 Dependency advisories (Tavily)", ""]
+    endpoints = "Search + Extract" if report.extracted_pages else "Search"
+    lines = ["", f"#### 🔒 Dependency advisories (Tavily {endpoints})", ""]
     for f in report.findings:
         lines.append(f"- **{f.package}@{f.version}** — [{f.title}]({f.url})")
+    if report.extract_note:
+        lines.append(f"\n_{report.extract_note}_")
     return "\n".join(lines)

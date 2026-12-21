@@ -56,6 +56,7 @@ jobs:
               echo "3. **Forks:** merge to a branch in the base repo, or run the workflow manually against the PR."
               echo ""
               echo "Required: `NEBIUS_API_KEY` · Optional: `TAVILY_API_KEY`, `COMPOSIO_API_KEY`"
+              echo "Opt-in: repo variable `PROOF_FOLLOWUP_ISSUE=1` → findings become a GitHub issue via Composio"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -90,6 +91,8 @@ jobs:
           COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROOF_EXECUTOR: local
+          # Opt-in follow-up issues (repo variable, set to "1" to enable):
+          PROOF_FOLLOWUP_ISSUE: ${{ vars.PROOF_FOLLOWUP_ISSUE }}
         run: |
           PR="${{ github.event.pull_request.number || inputs.pr || github.event.client_payload.pr }}"
           echo "Reviewing PR #$PR on $GITHUB_REPOSITORY"

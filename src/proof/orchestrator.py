@@ -310,6 +310,21 @@ def review_worktrees(
         except Exception as e:  # noqa: BLE001 — notify must never kill the run
             log(f"WARN: Composio notify failed ({e})")
 
+        # Opt-in follow-up (PROOF_FOLLOWUP_ISSUE=1): turn request_changes
+        # findings into a tracked GitHub issue via Composio's GitHub toolkit.
+        try:
+            from .notify import create_followup_issue
+
+            follow = create_followup_issue(
+                f"{owner}/{repo}", number,
+                str(result.get("verdict", "comment")).lower(),
+                review_url=review_url,
+                findings=issues if isinstance(issues, list) else [],
+            )
+            log(f"Composio follow-up issue: {follow['status']} — {follow['reason']}")
+        except Exception as e:  # noqa: BLE001 — follow-up must never kill the run
+            log(f"WARN: follow-up issue failed ({e})")
+
     return RunOutcome(
         run_id=run_dir.name,
         run_dir=run_dir,

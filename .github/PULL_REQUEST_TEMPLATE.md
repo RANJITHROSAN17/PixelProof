@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `python -m pytest tests -q` green (62 tests, offline)
+- [ ] `python -m pytest tests -q` green (73 tests, offline)
 - [ ] `python scripts/check_views.py` green (53)
 - [ ] `python scripts/check_ui.py` green (59)
 - [ ] `python scripts/check_audit.py` green (45)

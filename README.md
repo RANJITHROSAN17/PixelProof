@@ -1,15 +1,18 @@
 # PixelProof
 
 > ### The PR reviewer that runs your code — and *sees* it.
-> Open a pull request. PixelProof installs it, runs its tests, boots it, screenshots it, **measures** what changed pixel-by-pixel — then has **NVIDIA Nemotron 3.5 Super VL** on **Nebius Token Factory** post an evidence-grounded review. Every claim cites a diff line, a test result, or a measured screenshot difference. **≈$0.002 per review.**
+> Open a pull request. PixelProof installs it, runs its tests, boots it, screenshots it, **measures** what changed pixel-by-pixel — then has **NVIDIA Nemotron 3.5 Super VL** on **Nebius Token Factory** post an evidence-grounded review. Every claim cites a diff line, a test result, or a measured screenshot difference. **≈$0.002 per review. No seats, no per-seat pricing.**
 
 [![Nebius AI Builder Hackathon](https://img.shields.io/badge/Nebius%20AI%20Builder%20Hackathon-2027-blue)](https://nebiusaibuilderhackathon.devpost.com/)
 [![Live workspace](https://img.shields.io/badge/live-review%20workspace-53dfa5)](https://ranjithrosan17.github.io/PixelProof/)
 [![Model: Nemotron 3.5 Super VL](https://img.shields.io/badge/Model-nvidia%2FNemotron--3.5--Super--VL-green)](https://build.nvidia.com/nvidia/nemotron-3.5-super-vl-120b-a12b)
-[![Tests](https://img.shields.io/badge/tests-44%20passed-brightgreen)](#testing--results)
+[![Tests](https://img.shields.io/badge/tests-54%20passed-brightgreen)](#testing--results)
+[![Showcase runs](https://img.shields.io/badge/showcase%20runs-22%2F22%20green-brightgreen)](https://github.com/RANJITHROSAN17/pixelproof-demo-app/actions)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
 
-**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🔍 [Real auto-posted reviews → PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
+**🌐 [Live review workspace](https://ranjithrosan17.github.io/PixelProof/)** · **🤖 [Auto-reviews on the showcase repo →](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** · **📦 [Source](https://github.com/RANJITHROSAN17/PixelProof)**
+
+<sub>Contents: [15-second story](#the-15-second-story) · [Live surfaces](#live-surfaces-all-working-right-now) · [Live Mode](#live-mode--the-real-end-to-end-loop) · [How it works](#how-it-works) · [Comparison](#why-pixelproof-vs-the-2472seat-incumbents) · [Quickstart](#quickstart) · [Security](#security-model) · [Results](#testing--results) · [Roadmap](#roadmap)</sub>
 
 ---
 
@@ -30,21 +33,28 @@
 
 | Surface | What to look at |
 |---|---|
-| **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | Interactive product UI: tabs, BASE/HEAD evidence compare with split + overlay, measured badges, ⌘K command menu — plus **Live Mode** (see below) |
-| **[Demo PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** | Reviews **posted automatically by `github-actions[bot]`** with **all four evidence types**: measured bbox (1.17% hero change), test breakdown, **Tavily CVE advisories** (CVE-2024-35195 + Flask 3.0.3), BASE/HEAD screenshots on `proof-artifacts` |
-| **CLI + dashboard** | `proof review-pr owner/repo --pr 42` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost |
+| **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | The product UI: overview, repositories, metrics, guardrails, integrations, and the review workspace with BASE/HEAD compare (split, overlay, heatmap), ⌘K command menu, exports, verdict history — plus **Live Mode** (below). Every panel renders live GitHub data; when the unauthenticated quota is exhausted it falls back to a committed snapshot and says so (`SNAPSHOT` chip) — never invented numbers. |
+| **[Showcase repo](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** | **22/22 pipeline runs green.** Five PRs, each reviewed automatically by `github-actions[bot]` — e.g. [PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) carries all four evidence types: measured bbox, test breakdown, **Tavily CVE advisories**, and BASE/HEAD screenshots on `proof-artifacts`. Dependabot PRs get reviewed and approved too. |
+| **CLI + dashboard** | `proof review-pr owner/repo --pr 42` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost. |
 
 ## Live Mode — the real end-to-end loop
 
 The workspace is wired to GitHub for real. From the deployed UI:
 
-1. **Connect** — paste a PAT (`repo` scope). It is stored in `localStorage` **only** and sent exclusively to `api.github.com`. The browser never sees the Nebius key — that lives in the target repo's Actions secrets.
-2. **Pick a PR** — *New review* validates that `.github/workflows/proof.yml` is installed in the target repo.
-3. **Dispatch** — `workflow_dispatch` queues a real GitHub Actions run; the UI polls it and renders the actual job steps live.
+1. **Connect** — paste a PAT (`repo` scope). The token lives in `localStorage` **only** and is sent exclusively to `api.github.com`; the UI shows you the token's actual scopes after connecting. The browser never sees the Nebius key — that lives in the target repo's Actions secrets.
+2. **Pick a PR** — paste a URL (live-validated ✓/✗) or click an **open-PR chip** the picker fetches for that repo. The UI checks that `.github/workflows/proof.yml` is installed in the target repo.
+3. **Dispatch** — `workflow_dispatch` queues a real GitHub Actions run; the UI polls it and renders the actual job steps live. **Close the modal and the run keeps going** — a topbar chip (`Reviewing … → Review ready`) and an action toast bring you back.
 4. **Evidence in → review out** — the runner clones both refs, runs the test suite, captures BASE/HEAD screenshots, measures the pixel diff, calls Nebius, and posts the review as `github-actions[bot]`.
-5. **Read + decide** — the UI parses the posted review (verdict, issues with evidence, screenshot pairs, exact token/$ cost) and can post a human `APPROVE / REQUEST_CHANGES / COMMENT` back through the API.
+5. **Read + decide** — the UI parses the posted review (verdict, issues with evidence, screenshot pairs, exact token/$ cost, session spend) and can post a human `APPROVE / REQUEST_CHANGES / COMMENT` back through the API. Your verdicts are remembered with deep links (**Evidence tab → Your verdicts**), and the whole review exports as **Markdown** or an **evidence JSON packet**.
 
-Panels outside that loop (history, metrics, guardrails) are labeled **DEMO DATA** in the topbar; after a successful live run the chip flips to **LIVE**. Try it: **Connect GitHub → New review →** `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3`.
+**When something isn't set up or breaks, the product tells you exactly what to do:**
+
+- **Repo without the workflow** → an in-app **setup wizard**: ① *Install workflow file* (written via the contents API with your token), ② live **secrets checklist** (NEBIUS required, TAVILY + COMPOSIO optional, one-click `gh secret set` commands), ③ *Re-check & start* — no dead ends.
+- **Run fails** → a **fix card** names the failing step and the concrete fix (e.g. missing `NEBIUS_API_KEY` → the exact `gh secret set` command), with *Open Actions log* and *Re-run* buttons.
+- **Secrets can't reach the event** (fork PRs, some bot events) → the run completes **green on purpose** and the step summary carries the three ways to fix it — a red X you can't act on is a bug, not a signal.
+- **Flaky network mid-poll** → retries with visible progress instead of killing the run.
+
+Try it: **Connect GitHub → New review →** `https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3`.
 
 ## How it works
 
@@ -62,9 +72,11 @@ PR opened ──▶ clone base + head ──▶ unified diff
               returns a strict JSON verdict
           ──▶ review posted: issues citing evidence, embedded
               screenshot pairs, exact token + dollar cost
+          ──▶ (optional) Composio: notify your team channel
+              — honest sent / skipped / failed, never blocking
 ```
 
-**The contract:** every claim in a review must cite a diff line, a test result, or a *measured* screenshot difference — and the model is prompt-forbidden from contradicting the measurement. That's how PixelProof keeps false positives down where LLM reviewers run wild.
+**The contract:** every claim in a review must cite a diff line, a test result, or a *measured* screenshot difference — and the model is prompt-forbidden from contradicting the measurement. That's how PixelProof keeps false positives down where LLM reviewers run wild. If screenshots can't be captured, the review says so explicitly instead of silently omitting them.
 
 ## Why PixelProof (vs. the $24–72/seat incumbents)
 
@@ -110,16 +122,27 @@ proof review-pr owner/repo --pr 123     # full pipeline on any GitHub PR
 | `proof review-pr owner/repo --pr 42` | Full pipeline on a GitHub PR → posts the review |
 | `proof serve` | HMAC-verified webhook server (background reviews) |
 
-**Make any repo self-reviewing (zero servers):** copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo, add the `NEBIUS_API_KEY` secret — every PR gets reviewed. *(This is exactly how [demo PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) gets its reviews — from `github-actions[bot]`.)*
+**Make any repo self-reviewing (zero servers):** either use the **setup wizard in the workspace** (installs the workflow file and walks you through the secrets), or copy [`.github/workflows/proof.yml`](.github/workflows/proof.yml) + [`examples/proof.toml`](examples/proof.toml) into the target repo and add the `NEBIUS_API_KEY` secret — every PR gets reviewed. Add the same secrets under **Settings → Secrets → Dependabot** and even Dependabot PRs come back reviewed. *(This is exactly how the [showcase PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) gets its reviews — from `github-actions[bot]`.)*
 
 ## Evidence features (what makes reviews trustworthy)
 
 - **Measured visual diffs** — `pdiff.py` thresholds every channel (tolerance 12) and computes change ratio + bounding box *before* any model call; sub-noise pairs are dropped → cost down, false positives down.
 - **Dynamic-region masking** — timestamps, spinners and `[data-proof-mask]` elements are hidden in-browser so clock ticks never trigger regressions; per-repo selectors via `proof.toml`.
-- **Cost transparency** — every review footer prints model, calls, tokens in/out, **dollar cost**, elapsed seconds.
-- **Failure-is-evidence** — red tests become `tests_interpretation`; a server that won't boot degrades to a diff+tests review; GitHub post failures save locally. The stage log always reaches its final step.
+- **Cost transparency** — every review footer prints model, calls, tokens in/out, **dollar cost**, elapsed seconds; the UI adds a session spend total across runs.
+- **Failure-is-evidence** — red tests become `tests_interpretation`; a server that won't boot degrades to a diff+tests review; a run that can't capture screenshots says so in the posted review; GitHub post failures save locally. The stage log always reaches its final step, and cleanup hiccups can never turn a posted review into a failed run.
 - **Three executors** — `local` (zero-dependency quickstart), `docker` (untrusted code), `ssh` (Nebius AI Cloud VM, phase 2).
 - **Tavily dependency advisories** — dependency changes are extracted from the diff and checked via Tavily Search for CVEs/advisories; findings become a fourth evidence type the model can cite (`src/proof/advisories.py`, skips gracefully without `TAVILY_API_KEY`).
+- **Composio notifications** — after a review posts, `src/proof/notify.py` can notify your team channel through Composio (default `SLACK_SEND_MESSAGE`, env-overridable). No connected account → honest `skipped`, never a failed run.
+
+## Security model
+
+| Surface | Where it lives | Rule |
+|---|---|---|
+| Your GitHub PAT | Browser `localStorage` | Sent **only** to `api.github.com`; shown scopes after connect; disconnect clears it |
+| `NEBIUS_API_KEY` · `TAVILY_API_KEY` · `COMPOSIO_API_KEY` | Repo **Actions secrets** (+ **Dependabot secrets** for bot PRs) | Server-side only — never in the browser, never in commits |
+| Fork / secret-less events | Workflow guard | Run completes **green** with fix instructions in the step summary instead of a crashing red X |
+| Webhook server (`proof serve`) | Your machine | HMAC-verified requests |
+| Source | MPL-2.0 | File-level copyleft — see [License](#license--mpl-20) |
 
 ## Target repo configuration (`proof.toml`)
 
@@ -138,19 +161,30 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 
 ## Testing & results
 
-```bash pytest                       # 44 offline tests (pdiff, executors, prompt, viewer, e2e)
-python eval/gen_fixtures.py  # build ProofBench synthetic cases
-python eval/run.py --measure # offline pre-filter metrics (no key needed)
-python eval/run.py --model   # live Nemotron metrics (uses your key)
+```bash
+pytest                                # 54 offline tests (pdiff, executors, prompt, viewer, notify, e2e)
+python eval/gen_fixtures.py           # build ProofBench synthetic cases
+python eval/run.py --measure          # offline pre-filter metrics (no key needed)
+python eval/run.py --model            # live Nemotron metrics (uses your key)
 ```
 
-| Benchmark | Result |
+| Check | Result |
 |---|---|
-| Unit + integration suite | **44/44 passed** (zero network) |
+| Unit + integration suite (`pytest`) | **54/54 passed** (zero network) |
+| Product UI, mocked GitHub (Playwright) | **49/49** — connect, dispatch, parse, post, wizard, fix cards, background runs, exports, picker |
+| Workspace views | **53/53** |
+| Deployed Pages audit (live site) | **45/45** — nav, repos, metrics, evidence viewer, integrations, zero console errors |
 | ProofBench measure stage (offline) | **precision 100% · recall 100%** (tp=3 fp=0 tn=2 fn=0) |
 | Full pipeline e2e (mocked model) | tests green on broken branch → 1 pair above floor (18.25%), 1 filtered → `request_changes` |
+| **Live showcase** (real GitHub Actions) | **22/22 runs green**, reviews auto-posted on 5 PRs, ≈$0.001–0.009 per run |
 | **Live review** (real Nemotron 3.5 Super VL) | correct root cause + grounded in our measurement → **$0.0020 · 8.0s** |
-| Product UI audit (live Pages) | **16/16** — interactions, linkage, zero console errors, no overflow desktop + mobile |
+
+## Integrations
+
+- **GitHub** — Actions as the compute plane (`workflow_dispatch` / `repository_dispatch` / `pull_request`), REST API from the UI for dispatch, polling, reading and posting reviews. Artifacts pushed to a `proof-artifacts` branch.
+- **Nebius Token Factory** — the *only* inference path (see below).
+- **Tavily** — Search endpoint for dependency CVE/advisory evidence.
+- **Composio** — post-review team notifications through connected apps (see [`docs/nebius-usage.md`](docs/nebius-usage.md)).
 
 ## How Nebius is used (the heart, not a bolt-on)
 
@@ -165,8 +199,9 @@ PixelProof/
 ├── src/proof/
 │   ├── nebius.py        # ⭐ the ONLY inference path — Nebius Token Factory
 │   ├── advisories.py    # Tavily CVE/advisory evidence for changed deps
+│   ├── notify.py        # Composio post-review notifications (honest skip/fail)
 │   ├── pdiff.py         # measured pixel-diff pre-filter (false-positive killer)
-│   ├── orchestrator.py  # diff → tests → shots → measure → review → post
+│   ├── orchestrator.py  # diff → tests → shots → measure → review → post → notify
 │   ├── repo.py          # PR fetch, fork-safe refs, worktrees, diff
 │   ├── sandbox.py       # executors: local / docker (+ ssh-ready), proof.toml
 │   ├── capture.py       # masked Playwright pairs + noise-floor filtering
@@ -177,19 +212,19 @@ PixelProof/
 │   ├── mock.py          # offline model stand-in (tests / offline CI)
 │   ├── cli.py           # doctor | view | smoke | review-pr | …
 │   └── server.py        # FastAPI webhook (HMAC-verified)
-├── .github/workflows/proof.yml   # self-reviewing CI for any repo
+├── .github/workflows/proof.yml   # self-reviewing CI for any repo (fork-safe guard)
 ├── .github/workflows/pages.yml   # deploys the product UI to GitHub Pages
 ├── landing/             # interactive product workspace (Pages) + OG card + favicon
 ├── eval/                # ProofBench: fixtures + precision/recall harness
 ├── scripts/             # e2e_mock.py, publish.sh
-├── tests/               # 44 tests, zero network
+├── tests/               # 54 tests, zero network
 ├── docs/                # competitive analysis, Nebius usage, submission docs,
-│                        #   architecture, submission draft, evidence screenshots
+│                        #   architecture, icon map, evidence screenshots
 ├── PLAN.md              # milestones w/ kill criteria (Parth's rules applied)
 └── CONTRIBUTING.md
 ```
 
-Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** (clean `main` + deliberately broken `fix/mobile-nav` → bot-reviewed on [PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2); [PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3) adds dependency + visual evidence with live Tavily advisories).
+Companion showcase repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/pixelproof-demo-app)** — clean `main` + deliberately broken `fix/mobile-nav`, bot-reviewed end-to-end (22/22 green runs).
 
 ## Demo video
 
@@ -197,12 +232,14 @@ Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/p
 
 ## Roadmap
 
-- ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench
-- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — **live**: key wired into local `.env` + the showcase repo's Actions secrets, verified against real CVE findings
+- ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench (100% precision/recall)
+- ✅ Tavily advisory evidence module — live against real CVE findings
 - ✅ Interactive product workspace on GitHub Pages + social cards
-- ✅ GitHub Actions self-review — dispatchable workflow, live reviews on [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)
-- ✅ Live Mode in the workspace: connect → dispatch → live run steps → parsed review → real decision posting
-- 🔜 Composio GitHub toolkit as review-posting transport (Best Use of Composio)
+- ✅ GitHub Actions self-review — workflow + live reviews across the showcase repo (22/22 green)
+- ✅ Live Mode — connect → open-PR picker → dispatch → live steps → parsed review → real decision posting
+- ✅ **Composio notifications** after review post (`notify.py`, Slack default, honest skip/fail)
+- ✅ **Run resilience + real-user UX** — Dependabot secrets, fork guard (green skip + fix instructions), failure→fix cards, in-app setup wizard, background runs with topbar chip, exports (Markdown/JSON), verdict history, session spend
+- 🔜 GitHub App / OAuth authorization (drop the PAT for one-click connect)
 - 🔜 Nebius AI Cloud SSH executor (both-products story)
 - 🔜 3-second scroll capture + axe-core accessibility evidence
 
@@ -223,4 +260,4 @@ Stripping the LICENSE and shipping anyway is copyright infringement under any li
 
 ---
 
-*Built for the [Nebius AI Builder Hackathon](https://nebiusaibuilderhackathon.devpost.com/) · inference: **Nebius Token Factory** · model: **nvidia/Nemotron-3.5-Super-VL** · web data: **Tavily** (optional)*
+*Built for the [Nebius AI Builder Hackathon](https://nebiusaibuilderhackathon.devpost.com/) · inference: **Nebius Token Factory** · model: **nvidia/Nemotron-3.5-Super-VL** · web data: **Tavily** · notifications: **Composio***

@@ -264,7 +264,15 @@
     const p = ctx.review.parsed;
     const pm = ctx.review.prMeta;
     const pair = p.pairs[stageIdx] || p.pairs[0];
-    if (!pair) return "";
+    if (!pair) {
+      return `
+      <div class="visual-card visual-empty">
+        <p><strong>No visual evidence in this review.</strong>
+        That run didn't capture screenshots (the app server failed to start, or the
+        executor skipped capture). Re-run the review to build viewport diffs —
+        the code, test and advisory evidence above is unaffected.</p>
+      </div>`;
+    }
     const pct = pctOf(pair.stats);
     const viewportBtns = p.pairs.map((pr, i) => {
       const vp = viewportOf(pr, i);

@@ -198,6 +198,9 @@
     stopPolling();
     state.run = null;
     state.review = null;
+    state.lastFailedStep = "";
+    // drop any cards left by a previous run in this session
+    $$(".setup-wizard, .fix-card", runProgress).forEach((node) => node.remove());
     // open the modal if this started from Re-run / pending-after-connect
     reviewModal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -228,8 +231,8 @@
           { label: `Repository ${slug}`, state: "done" },
           { label: "PixelProof workflow not installed", state: "error" },
         ]);
-        setProgress("Copy .github/workflows/proof.yml from the PixelProof repo into this repository and add the NEBIUS_API_KEY secret, then retry.", 100);
-        toast("Workflow not installed in this repository", "error");
+        setProgress("This repository isn't set up yet — install the workflow and secrets below, then re-check.", 100);
+        renderSetupWizard(slug, repoMeta);
         return;
       }
 
@@ -276,7 +279,7 @@
           if (run.status === "completed") {
             stopPolling();
             if (run.conclusion === "success") await loadReview(slug, pr, run);
-            else failRun(slug, run);
+            else await failRun(slug, run);
           }
         } catch (error) {
           stopPolling();
@@ -294,6 +297,10 @@
   async function renderRunProgress(slug, run) {
     const jobs = await gh("GET", `/repos/${slug}/actions/runs/${run.id}/jobs`);
     const job = (jobs.jobs || [])[0];
+    if (job && job.steps) {
+      const bad = job.steps.find((s) => s.conclusion === "failure");
+      if (bad) state.lastFailedStep = bad.name;
+    }
     const steps = [];
     if (run.status === "queued") steps.push({ label: "Runner queued", state: "active" });
     if (job) {
@@ -309,12 +316,195 @@
     setProgress(`${statusText} · ${Math.max(1, Math.round((Date.now() - Date.parse(run.created_at)) / 1000))}s elapsed · run #${run.run_number}`, run.status === "completed" ? 100 : 66);
   }
 
-  function failRun(slug, run) {
+  const KNOWN_RUN_FIXES = [
+    { match: /run pixelproof review/i, title: "The review step failed",
+      fixes: [
+        "Most common cause: NEBIUS_API_KEY missing or wrong — set it under Settings → Secrets and variables → Actions.",
+        "Copy fix: gh secret set NEBIUS_API_KEY --repo OWNER/REPO  (paste the key at the prompt)",
+        "Model/network errors are usually transient — hit Re-run.",
+      ] },
+    { match: /install playwright browser/i, title: "Browser install failed",
+      fixes: ["Runner network hiccup — hit Re-run.", "If it persists, re-run from the Actions tab (a different runner)."] },
+    { match: /install pixelproof from source/i, title: "Package install failed",
+      fixes: ["pip/git couldn't fetch the package — hit Re-run.", "Check the install URL in proof.yml is correct."] },
+    { match: /set up python/i, title: "Runner setup failed",
+      fixes: ["GitHub runner issue — hit Re-run."] },
+  ];
+
+  async function failRun(slug, run) {
     setSteps([{ label: `Pipeline ${run.conclusion}`, state: "error" }]);
-    setProgress(`The run failed — open the log to inspect it.`, 100);
+    setProgress("The run failed — fixes below.", 100);
     const copy = $("#progressCopy");
-    copy.innerHTML = `The run failed — <a href="${esc(run.html_url)}" target="_blank" rel="noopener">open the Actions log</a> to inspect it.`;
-    toast("Pipeline failed — check the Actions log", "error");
+    let failedStep = state.lastFailedStep || "";
+    if (!failedStep) {
+      try {
+        const jobs = await gh("GET", `/repos/${slug}/actions/runs/${run.id}/jobs`);
+        const job = (jobs.jobs || [])[0];
+        const bad = ((job && job.steps) || []).find((s) => s.conclusion === "failure");
+        if (bad) failedStep = bad.name;
+      } catch (_) { /* fixes fall back to the generic list */ }
+    }
+    const known = KNOWN_RUN_FIXES.find((k) => k.match.test(failedStep));
+    const title = known ? known.title : "The pipeline failed";
+    const fixes = known ? known.fixes : [
+      "Open the Actions log — the failing step is highlighted there.",
+      "Missing secrets are the most common cause: check Settings → Secrets and variables → Actions.",
+      "Transient runner errors clear up with Re-run.",
+    ];
+    copy.insertAdjacentHTML("afterend", `
+      <div class="fix-card">
+        <h4>${esc(title)}${failedStep ? ` <small>· ${esc(failedStep)}</small>` : ""}</h4>
+        <ul>${fixes.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+        <div class="fix-actions">
+          <a class="btn secondary" href="${esc(run.html_url)}" target="_blank" rel="noopener">Open Actions log ↗</a>
+          <button class="btn primary" id="fixRerunBtn">Re-run review</button>
+        </div>
+      </div>`);
+    const rerun = $("#fixRerunBtn");
+    if (rerun) rerun.addEventListener("click", () => startFromUrl());
+    toast("Run failed — fix suggestions shown", "error");
+  }
+
+  // ── setup wizard for repos without the workflow ────────────────────
+  function renderSetupWizard(slug, repoMeta) {
+    const copy = $("#progressCopy");
+    if (!copy) return;
+    const branch = (repoMeta && repoMeta.default_branch) || "main";
+    const secretsPage = `https://github.com/${slug}/settings/secrets/actions`;
+    copy.insertAdjacentHTML("afterend", `
+      <div class="setup-wizard" id="setupWizard">
+        <h4>Set up PixelProof in <code>${esc(slug)}</code></h4>
+        <div class="setup-step">
+          <b>1</b><div class="setup-body">
+            <strong>Install the workflow file</strong>
+            <span class="setup-status" id="wfStatus">not installed</span>
+            <p>Writes <code>.github/workflows/pixelproof.yml</code> to <code>${esc(branch)}</code> using your token.</p>
+            <button class="btn primary" id="wfInstallBtn">Install workflow file</button>
+          </div>
+        </div>
+        <div class="setup-step">
+          <b>2</b><div class="setup-body">
+            <strong>Add secrets</strong>
+            <span class="setup-status" id="secStatus">checking…</span>
+            <ul class="setup-secrets" id="setupSecrets"><li>Loading secret status…</li></ul>
+          </div>
+        </div>
+        <div class="setup-step">
+          <b>3</b><div class="setup-body">
+            <strong>Re-check & start</strong>
+            <p>Verifies the workflow (and the required secret, when visible) before dispatching a real run.</p>
+            <button class="btn primary" id="setupRecheckBtn">Re-check & start review</button>
+          </div>
+        </div>
+        <p class="setup-note">Installing needs a token with <em>Contents: write</em>; secrets need <em>admin</em>.
+          <a href="${esc(secretsPage)}" target="_blank" rel="noopener">Open secrets page ↗</a></p>
+      </div>`);
+
+    const installBtn = $("#wfInstallBtn");
+    if (installBtn) installBtn.addEventListener("click", async () => {
+      if (!token.get()) { openConnect(); return; }
+      installBtn.disabled = true;
+      installBtn.textContent = "Installing…";
+      try {
+        const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml");
+        if (!res.ok) throw new Error(`couldn't fetch proof.yml (${res.status})`);
+        const content = btoa(await res.text());
+        await gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {
+          message: "Install PixelProof review workflow",
+          content,
+          branch,
+        });
+        $("#wfStatus").textContent = "installed ✓";
+        $("#wfStatus").classList.add("ok");
+        toast("Workflow file installed");
+        void refreshSecrets(slug, secretsPage);
+      } catch (error) {
+        installBtn.disabled = false;
+        installBtn.textContent = "Install workflow file";
+        const status = $("#wfStatus");
+        status.textContent = "failed";
+        status.classList.add("bad");
+        toast(`Install failed · ${error.message}`, "error");
+      }
+    });
+
+    void refreshSecrets(slug, secretsPage);
+
+    const recheck = $("#setupRecheckBtn");
+    if (recheck) recheck.addEventListener("click", async () => {
+      recheck.disabled = true;
+      recheck.textContent = "Re-checking…";
+      try {
+        const workflows = await gh("GET", `/repos/${slug}/actions/workflows`);
+        const wf = (workflows.workflows || []).find(
+          (w) => w.state === "active" && /pixelproof/i.test(`${w.path} ${w.name}`)
+        );
+        if (!wf) {
+          toast("Workflow still missing — complete step 1", "error");
+          recheck.disabled = false;
+          recheck.textContent = "Re-check & start review";
+          return;
+        }
+        let names = null;
+        try {
+          const sec = await gh("GET", `/repos/${slug}/actions/secrets`);
+          names = (sec.secrets || []).map((s) => s.name);
+        } catch (_) { /* no admin — can't verify; the run's guard covers it */ }
+        if (names && !names.includes("NEBIUS_API_KEY")) {
+          toast("Set NEBIUS_API_KEY first (step 2)", "error");
+          recheck.disabled = false;
+          recheck.textContent = "Re-check & start review";
+          return;
+        }
+        startFromUrl();
+      } catch (error) {
+        toast(`Re-check failed · ${error.message}`, "error");
+        recheck.disabled = false;
+        recheck.textContent = "Re-check & start review";
+      }
+    });
+  }
+
+  async function refreshSecrets(slug, secretsPage) {
+    const list = $("#setupSecrets");
+    const status = $("#secStatus");
+    if (!list) return;
+    const required = ["NEBIUS_API_KEY"];
+    const optional = ["TAVILY_API_KEY", "COMPOSIO_API_KEY"];
+    let names = null;
+    try {
+      const sec = await gh("GET", `/repos/${slug}/actions/secrets`);
+      names = (sec.secrets || []).map((s) => s.name);
+    } catch (_) { names = null; }
+    if (!names) {
+      if (status) { status.textContent = "can't read (needs admin)"; status.classList.add("bad"); }
+      list.innerHTML = `<li>Set <code>NEBIUS_API_KEY</code> (required), optionally
+        <code>TAVILY_API_KEY</code> and <code>COMPOSIO_API_KEY</code> —
+        <a href="${esc(secretsPage)}" target="_blank" rel="noopener">open the secrets page ↗</a></li>`;
+      return;
+    }
+    const all = [...required, ...optional];
+    const missing = all.filter((n) => !names.includes(n));
+    if (status) {
+      status.textContent = missing.length ? `${missing.length} missing` : "all set ✓";
+      status.classList.toggle("ok", !missing.length);
+      status.classList.toggle("bad", !!missing.length);
+    }
+    list.innerHTML = all.map((n) => {
+      const req = required.includes(n);
+      const has = names.includes(n);
+      return `<li class="${has ? "ok" : "bad"}">
+        <span>${has ? "✓" : "✗"} <code>${esc(n)}</code>${req ? " · required" : " · optional"}</span>
+        ${has ? "" : `<button class="btn secondary" data-ghsecret="${esc(n)}">Copy gh command</button>`}
+      </li>`;
+    }).join("");
+    $$("[data-ghsecret]", list).forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        const cmd = `gh secret set ${btn.dataset.ghsecret} --repo ${slug}`;
+        try { await navigator.clipboard.writeText(cmd); toast(`Copied: ${cmd}`); }
+        catch (_) { toast(cmd); }
+      })
+    );
   }
 
   async function loadReview(slug, pr, run) {
@@ -338,8 +528,20 @@
     const comment = candidates.find((c) => c.user === "github-actions[bot]") || candidates[0];
     if (!comment) {
       setSteps([{ label: "Run succeeded but no review was found on the PR", state: "error" }]);
-      setProgress("Check the run log.", 100);
-      toast("No review found on the PR", "error");
+      setProgress("The pipeline ran, but no bot review appeared on the PR.", 100);
+      $("#progressCopy").insertAdjacentHTML("afterend", `
+        <div class="fix-card">
+          <h4>Likely causes & fixes</h4>
+          <ul>
+            <li>The bot lacks permission to post — fork PRs get a read-only GITHUB_TOKEN. Fix: run this workflow manually (<em>Actions → Run workflow</em>) against the PR.</li>
+            <li>The review posted on a different PR — open the run log and check the PR number it reviewed.</li>
+            <li>GitHub may still be rendering the review — wait a few seconds and re-open the PR.</li>
+          </ul>
+          <div class="fix-actions">
+            <a class="btn secondary" href="${esc(run.html_url)}" target="_blank" rel="noopener">Open Actions log ↗</a>
+          </div>
+        </div>`);
+      toast("No review found — fixes shown", "error");
       return;
     }
     state.review = { comment, run, slug, pr, parsed: parseReview(comment.body) };
@@ -602,8 +804,24 @@
     if (runLogBtn) runLogBtn.addEventListener("click", () => {
       const url = state.review && state.review.run && state.review.run.html_url;
       if (url) window.open(url, "_blank", "noopener");
-      else toast("Demo run · no live run to open yet");
+      else toast("No run yet — start a review first");
     });
+    // live validation of the PR URL field (check = valid, x = invalid)
+    const prUrlInput = $("#prUrl");
+    const urlState = $("#urlState");
+    if (prUrlInput && urlState) {
+      const syncUrlState = () => {
+        const value = prUrlInput.value.trim();
+        if (!value) { urlState.innerHTML = ""; urlState.className = ""; return; }
+        const valid = !!parsePrUrl(value);
+        urlState.innerHTML = valid
+          ? '<svg><use href="#i-check"/></svg>'
+          : '<svg><use href="#i-x"/></svg>';
+        urlState.className = valid ? "ok" : "bad";
+      };
+      prUrlInput.addEventListener("input", syncUrlState);
+      syncUrlState();
+    }
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !connectModal.hidden) closeConnect();
     });

@@ -1,7 +1,7 @@
 """GitHub webhook server (optional).
 
 Receive `pull_request` events, verify the HMAC signature, and kick off a
-Proof review in the background. For demos, expose it with:
+Proof review in the background. To expose it publicly:
     cloudflared tunnel --url http://localhost:8080
 or run Proof via the bundled GitHub Actions workflow instead (no server
 needed — see .github/workflows/proof.yml).

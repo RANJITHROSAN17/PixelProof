@@ -20,3 +20,9 @@ runs/
 
 # audit scratch files
 _audit*.png
+
+# local agent tooling (installed per-developer, not product source)
+.agents/
+.claude/
+agent/
+skills-lock.json

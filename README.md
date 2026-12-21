@@ -32,7 +32,7 @@
 |---|---|
 | **[Review workspace](https://ranjithrosan17.github.io/PixelProof/)** | Interactive product UI: tabs, BASE/HEAD evidence compare with split + overlay, measured badges, ⌘K command menu — plus **Live Mode** (see below) |
 | **[Demo PR #3](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3)** | Reviews **posted automatically by `github-actions[bot]`** with **all four evidence types**: measured bbox (1.17% hero change), test breakdown, **Tavily CVE advisories** (CVE-2024-35195 + Flask 3.0.3), BASE/HEAD screenshots on `proof-artifacts` |
-| **CLI + dashboard** | `proof demo` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost |
+| **CLI + dashboard** | `proof review-pr owner/repo --pr 42` → `proof view` → self-contained run dashboard with side-by-side evidence and exact $ cost |
 
 ## Live Mode — the real end-to-end loop
 
@@ -87,13 +87,14 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 playwright install chromium            # screenshots (host-side)
 
-# zero-key offline demo (works immediately):
-proof demo --mock && proof view        # dashboard at http://localhost:8787
+# zero-key offline run (works immediately):
+proof review-local ./your-repo --base main --head my-branch
+proof view                             # dashboard at http://localhost:8787
 
 # live model (Nebius Token Factory):
 cp .env.example .env                   # NEBIUS_API_KEY ← tokenfactory.nebius.com
 proof smoke                            # connectivity + model list + cost
-proof demo                             # full pipeline with the real model
+proof review-pr owner/repo --pr 123     # full pipeline on any GitHub PR
 ```
 
 **No Docker? No problem.** PixelProof auto-selects a **local executor** for trusted repos (and whenever Docker is unavailable). `PROOF_EXECUTOR=auto|local|docker`; untrusted PRs should use `docker`.
@@ -103,7 +104,6 @@ proof demo                             # full pipeline with the real model
 | Command | What it does |
 |---|---|
 | `proof doctor` | Environment checklist + fix hints + readiness report |
-| `proof demo [--mock]` | One-command pipeline on the demo repo → dashboard |
 | `proof view [run]` | Serve a run's dashboard (verdict, measured pairs, diff, cost) |
 | `proof smoke` | Prove Token Factory connectivity + list Nemotron models |
 | `proof review-local PATH --base main [--head …]` | Review two refs of any local repo |
@@ -155,7 +155,7 @@ python eval/run.py --model   # live Nemotron metrics (uses your key)
 ## How Nebius is used (the heart, not a bolt-on)
 
 - **Nebius Token Factory** — *the only* inference path: `POST https://api.tokenfactory.nebius.com/v1/chat/completions`, model **`nvidia/Nemotron-3.5-Super-VL`** (120B total / 12B active, vision + reasoning + tool use). All calls live in [`src/proof/nebius.py`](src/proof/nebius.py) — no routers, no other providers.
-- **NVIDIA track** — the model's *vision* is the differentiator: it classifies **measured** screenshot pairs no text-only reviewer can see. The demo shows it catching a mobile-only overlap that the project's own tests pass. Submission details: [`docs/nebius-usage.md`](docs/nebius-usage.md).
+- **NVIDIA track** — the model's *vision* is the differentiator: it classifies **measured** screenshot pairs no text-only reviewer can see. It catches a mobile-only overlap that the project's own tests pass. Submission details: [`docs/nebius-usage.md`](docs/nebius-usage.md).
 - **Nebius AI Cloud (phase 2)** — `PROOF_SSH_*` remote sandbox executor on a preemptible VM: [`docs/architecture.md`](docs/architecture.md#phase-2-remote-executor-on-nebius-ai-cloud).
 
 ## Repository layout
@@ -174,8 +174,8 @@ PixelProof/
 │   ├── github.py        # artifacts branch + PR review posting
 │   ├── viewer.py        # self-contained review dashboard (proof view)
 │   ├── doctor.py        # environment checks (proof doctor)
-│   ├── mock.py          # offline model stand-in (proof demo --mock)
-│   ├── cli.py           # doctor | demo | view | smoke | review-pr | …
+│   ├── mock.py          # offline model stand-in (tests / offline CI)
+│   ├── cli.py           # doctor | view | smoke | review-pr | …
 │   └── server.py        # FastAPI webhook (HMAC-verified)
 ├── .github/workflows/proof.yml   # self-reviewing CI for any repo
 ├── .github/workflows/pages.yml   # deploys the product UI to GitHub Pages
@@ -183,7 +183,7 @@ PixelProof/
 ├── eval/                # ProofBench: fixtures + precision/recall harness
 ├── scripts/             # e2e_mock.py, publish.sh
 ├── tests/               # 44 tests, zero network
-├── docs/                # competitive analysis, Nebius usage, demo storyboard,
+├── docs/                # competitive analysis, Nebius usage, submission docs,
 │                        #   architecture, submission draft, evidence screenshots
 ├── PLAN.md              # milestones w/ kill criteria (Parth's rules applied)
 └── CONTRIBUTING.md
@@ -198,7 +198,7 @@ Companion demo repo: **[pixelproof-demo-app](https://github.com/RANJITHROSAN17/p
 ## Roadmap
 
 - ✅ Core pipeline + measured visual evidence + 3 executors + ProofBench
-- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — **live**: key wired into local `.env` + the demo repo's Actions secrets, verified against real CVE findings
+- ✅ Tavily advisory evidence module (`advisories.py`, Search endpoint) — **live**: key wired into local `.env` + the showcase repo's Actions secrets, verified against real CVE findings
 - ✅ Interactive product workspace on GitHub Pages + social cards
 - ✅ GitHub Actions self-review — dispatchable workflow, live reviews on [demo PR #2](https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/2)
 - ✅ Live Mode in the workspace: connect → dispatch → live run steps → parsed review → real decision posting

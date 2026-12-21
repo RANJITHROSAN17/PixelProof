@@ -35,4 +35,4 @@ The Docker sandbox (install/test/server/screenshots) currently runs on the revie
 ## Partner tools status
 
 - **Tavily** — planned: fetch CVE/advisory data for changed dependencies as additional review evidence (Search + Extract endpoints).
-- **Composio** — planned: GitHub toolkit as an alternative transport for posting reviews (`Composio` sessions → create PR review comment), demonstrating connected-app auth.
+- **Composio** — shipped: `src/proof/notify.py` sends review notifications through the Composio toolkit (default `SLACK_SEND_MESSAGE`, env-overridable) after the review posts; missing connected accounts are reported honestly as skipped.

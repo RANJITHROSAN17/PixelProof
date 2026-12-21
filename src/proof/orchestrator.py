@@ -1,7 +1,7 @@
 """The Proof pipeline: clone → diff → sandbox tests → screenshots →
 pixel-measure → Nemotron VL review → markdown → (optional) GitHub post.
 
-Every run writes its evidence to runs/<run_id>/ so the demo video can
+Every run writes its evidence to runs/<run_id>/ so the dashboard can
 show real artifacts, and every step logs verbosely — a judge watching
 the terminal sees the agent working.
 """
@@ -319,7 +319,10 @@ def review_pr(
         f"← {pr.head_ref}({pr.head_sha[:7]})"
     )
 
-    with tempfile.TemporaryDirectory(prefix="proof-clone-") as tmp:
+    # ignore_cleanup_errors: a stray permission hiccup while deleting the
+    # clone (e.g. root-owned files left by an executor) must never turn an
+    # already-posted, successful review into a failed run.
+    with tempfile.TemporaryDirectory(prefix="proof-clone-", ignore_cleanup_errors=True) as tmp:
         repo_dir = Path(tmp) / "repo"
         clone_repo(pr.clone_url, repo_dir, token=settings.github_token)
         # fork-safe: GitHub advertises PR refs even when head is elsewhere
@@ -354,7 +357,7 @@ def review_local(
     log: Log = _default_log,
     neb: NebiusClient | None = None,
 ) -> RunOutcome:
-    """Review two refs of a local working copy (best for demos)."""
+    """Review two refs of a local working copy (any local checkout)."""
     repo_path = repo_path.resolve()
     run_id = make_run_id()
     # absolute: git worktree paths must not resolve relative to cwd

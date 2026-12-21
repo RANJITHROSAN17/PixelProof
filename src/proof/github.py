@@ -51,7 +51,7 @@ def push_artifacts(
     gh = f"-c http.extraheader=AUTHORIZATION: basic {auth}"
     branch = settings.artifacts_branch
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         wt = Path(tmp) / "artifacts"
         wt.mkdir()
         _git(gh, wt, "init", "--quiet")

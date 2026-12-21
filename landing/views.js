@@ -3,7 +3,7 @@
   /* Nav views: Overview / Repositories / Metrics / Guardrails / Integrations.
      Everything is fetched from api.github.com (real data) — via the user's
      token when connected, otherwise public unauthenticated reads of the
-     showcase repositories. No demo fixtures exist in this file. */
+     showcase repositories. No fixture data exists in this file. */
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -35,8 +35,8 @@
 
   function srcTag(source) {
     if (source === "live") return '<span class="live-dot">● LIVE</span>';
-    if (source === "snapshot") return '<span class="demo-tag">SNAPSHOT</span>';
-    return '<span class="demo-tag">GITHUB</span>';
+    if (source === "snapshot") return '<span class="src-tag">SNAPSHOT</span>';
+    return '<span class="src-tag">GITHUB</span>';
   }
 
   // ── Overview ─────────────────────────────────────────────────────
@@ -80,14 +80,17 @@
           <div class="ov-hint">${r.run ? `latest run #${r.run.run_number} · ${esc(r.run.conclusion || r.run.status)}` : "workflow runs on the showcase repo"}
             · <a href="https://github.com/${esc(r.slug)}/actions" target="_blank" rel="noopener">Actions ↗</a></div>
         </div>`,
-        `<div class="ov-card">
+        `<div class="ov-card ov-card-action" data-open-review role="button" tabindex="0">
           <div class="ov-label">Run a review</div>
           <div class="ov-value sm">Any public pull request</div>
-          <div class="ov-hint">The pipeline dispatches on GitHub Actions and the bot posts the review.</div>
+          <div class="ov-hint">The pipeline dispatches on GitHub Actions and the bot posts the review. <b>Open the runner →</b></div>
         </div>`,
       ];
       grid.innerHTML = cards.join("");
-      $$("[data-open-review]", grid).forEach((b) => b.addEventListener("click", () => $("#newReviewBtn").click()));
+      $$("[data-open-review]", grid).forEach((b) => {
+        b.addEventListener("click", () => $("#newReviewBtn").click());
+        b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#newReviewBtn").click(); } });
+      });
     } catch (error) {
       grid.innerHTML = `<div class="ov-card"><div class="ov-label">Unavailable</div><div class="ov-value sm">${esc(error.message)}</div><div class="ov-hint">GitHub could not be reached from this browser.</div></div>`;
     }

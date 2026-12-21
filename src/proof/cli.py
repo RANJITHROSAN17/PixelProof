@@ -1,7 +1,6 @@
 """Proof command line.
 
     proof doctor                        # check everything, get fix hints
-    proof demo [--mock]                 # one-command working demo
     proof view [run_dir]                # open the review dashboard
     proof smoke                         # prove Nebius Token Factory works
     proof review-pr owner/repo --pr 123 # full pipeline on a GitHub PR
@@ -25,70 +24,6 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return print_report(checks)
 
 
-# ------------------------------------------------------------------ demo
-def cmd_demo(args: argparse.Namespace) -> int:
-    """The whole working prototype in one command:
-    doctor → review the demo PR pair → print dashboard URL."""
-    from .config import Settings
-    from .doctor import _find_demo_repo, print_report, run_checks
-    from .mock import MockNebius
-    from .orchestrator import review_local
-
-    settings = Settings.from_env()
-    checks = run_checks(settings)
-    rc = print_report(checks)
-    if rc != 0:
-        print("\nfix the ❌ items above, then re-run `proof demo`")
-        return rc
-
-    demo = _find_demo_repo()
-    if demo is None:
-        print(
-            "\ndemo repo not found. Clone it next to proof:\n"
-            "  git clone <proof-demo-app-url> proof-demo-app\n"
-            "or set PROOF_DEMO_REPO=/path/to/proof-demo-app",
-            file=sys.stderr,
-        )
-        return 2
-
-    neb = None
-    mode = "LIVE (Nebius Token Factory)"
-    if args.mock:
-        neb = MockNebius()
-        mode = "MOCK (offline)"
-    elif not settings.nebius_api_key:
-        print(
-            "\nNEBIUS_API_KEY missing — running --mock instead.\n"
-            "Add your key to .env for the live model: "
-            "tokenfactory.nebius.com → Profile → API Keys\n",
-            file=sys.stderr,
-        )
-        neb = MockNebius()
-        mode = "MOCK (no API key)"
-
-    base = args.base
-    head = args.head
-    print(f"\n▶ proof demo · mode={mode}")
-    print(f"  repo: {demo}\n  {base} → {head}\n")
-
-    outcome = review_local(
-        settings, demo, base_ref=base, head_ref=head, neb=neb
-    )
-
-    print("\n" + "=" * 64)
-    print(outcome.markdown)
-    print("=" * 64)
-    print(f"run artifacts : {outcome.run_dir}")
-    if outcome.page:
-        print(f"dashboard     : {outcome.page}")
-        print("\nnext:  proof view            # serves it at http://localhost:8787")
-    if mode.startswith("LIVE"):
-        print(f"model usage   : {outcome.usage_line}")
-    print(f"pairs→model={len(outcome.capture.pairs)}  "
-          f"pairs→floor={len(outcome.capture.unchanged)}")
-    return 0
-
-
 # ------------------------------------------------------------------ view
 def cmd_view(args: argparse.Namespace) -> int:
     from .viewer import latest_run, serve, write_run_page
@@ -102,7 +37,7 @@ def cmd_view(args: argparse.Namespace) -> int:
         run_dir = latest_run()
         if run_dir is None:
             print(
-                "no runs found — run `proof demo` or `proof review-local` first",
+                "no runs found — run `proof review-pr` or `proof review-local` first",
                 file=sys.stderr,
             )
             return 2
@@ -209,13 +144,6 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("doctor", help="check environment + fix hints")
     p.set_defaults(func=cmd_doctor)
-
-    p = sub.add_parser("demo", help="one-command working demo on proof-demo-app")
-    p.add_argument("--mock", action="store_true",
-                   help="skip the live Nebius call (offline)")
-    p.add_argument("--base", default="main")
-    p.add_argument("--head", default="fix/mobile-nav")
-    p.set_defaults(func=cmd_demo)
 
     p = sub.add_parser("view", help="serve the latest run's dashboard")
     p.add_argument("run_dir", nargs="?", help="specific runs/<id> (default: latest)")

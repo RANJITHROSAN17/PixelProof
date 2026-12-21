@@ -28,24 +28,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check secret availability
+        id: guard
+        env:
+          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
+        run: |
+          if [ -n "$NEBIUS_API_KEY" ]; then
+            echo "have_secrets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⏭️ PixelProof skipped — secrets unavailable for this event"
+              echo ""
+              echo "PRs from **forks** (and some bot-triggered events) don't receive repository secrets,"
+              echo "so the model call can't run. This run is green on purpose — nothing failed."
+              echo ""
+              echo "**Fix — pick one:**"
+              echo "1. **Manual run with secrets:** *Actions → PixelProof review → Run workflow* → enter this PR number."
+              echo "2. **Dependabot PRs:** add the same secrets under *Settings → Secrets and variables → Dependabot*."
+              echo "3. **Forks:** merge to a branch in the base repo, or run the workflow manually against the PR."
+              echo ""
+              echo "Required: `NEBIUS_API_KEY` · Optional: `TAVILY_API_KEY`, `COMPOSIO_API_KEY`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Set up Python
+        if: steps.guard.outputs.have_secrets == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install PixelProof from source
+        if: steps.guard.outputs.have_secrets == 'true'
         run: pip install --quiet "git+https://github.com/RANJITHROSAN17/PixelProof.git@main"
 
       - name: Install Playwright browser
+        if: steps.guard.outputs.have_secrets == 'true'
         run: playwright install chromium --with-deps
 
       - name: Run PixelProof review
+        if: steps.guard.outputs.have_secrets == 'true'
         env:
           NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PROOF_EXECUTOR: docker
+          PROOF_EXECUTOR: local
         run: |
           PR="${{ github.event.pull_request.number || inputs.pr || github.event.client_payload.pr }}"
           echo "Reviewing PR #$PR on $GITHUB_REPOSITORY"

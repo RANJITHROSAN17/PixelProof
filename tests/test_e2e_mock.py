@@ -41,10 +41,15 @@ class TestFullPipelineMocked:
         from e2e_mock import MockNebius
 
         settings = Settings.from_env()
+        # Fixture pair: the Acme page (ebbe268) vs its mobile-nav fix — a
+        # styles.css-only change inside @media (max-width: 640px), so desktop
+        # stays pixel-identical while mobile changes. `main` moved on to the
+        # studio rewrite (a223856) and no longer forms a desktop-identical
+        # pair with fix/mobile-nav.
         outcome = review_local(
             settings,
             DEMO_APP,
-            base_ref="main",
+            base_ref="ebbe268",
             head_ref="fix/mobile-nav",
             runs_root=tmp_path,
             neb=MockNebius(),

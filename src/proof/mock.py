@@ -1,7 +1,7 @@
-"""Mock Nebius client for offline demos and tests.
+"""Mock Nebius client for offline runs and tests.
 
 Identical surface to NebiusClient.review() / .usage so the whole
-pipeline runs without an API key: `proof demo --mock`.
+pipeline runs without an API key (tests, offline CI).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ class MockNebius:
 
     def __init__(self) -> None:
         self.usage = UsageReport(
-            model="nvidia/Nemotron-3.5-Super-VL (MOCK — offline demo)"
+            model="nvidia/Nemotron-3.5-Super-VL (MOCK — offline)"
         )
         self.usage.calls = 1
         self.usage.input_tokens = 4200

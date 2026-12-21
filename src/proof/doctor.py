@@ -1,5 +1,5 @@
 """Environment doctor — one command to know if Proof can run, and what
-to fix. Used by `proof doctor` and printed at the start of `proof demo`."""
+to fix. Used by `proof doctor`."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _has_chromium() -> bool:
     return any(base.glob("chromium*"))
 
 
-def run_checks(settings=None, demo_repo: Path | None = None) -> list[Check]:
+def run_checks(settings=None) -> list[Check]:
     from .config import Settings
 
     settings = settings or Settings.from_env()
@@ -62,13 +62,13 @@ def run_checks(settings=None, demo_repo: Path | None = None) -> list[Check]:
         "pip install playwright && python -m playwright install chromium",
     ))
 
-    # --- live demo (advisory) ---
+    # --- live model (advisory) ---
     checks.append(Check(
         "NEBIUS_API_KEY (live model calls)",
         bool(settings.nebius_api_key),
         "tokenfactory.nebius.com → Profile → API Keys → .env",
         required=False,
-        detail="mock demo works without it (--mock)",
+        detail="offline runs and tests work without it",
     ))
     checks.append(Check(
         "GITHUB_TOKEN (posting reviews)",
@@ -91,15 +91,6 @@ def run_checks(settings=None, demo_repo: Path | None = None) -> list[Check]:
         detail="local executor used when absent",
     ))
 
-    # --- demo assets (advisory) ---
-    demo = demo_repo or _find_demo_repo()
-    checks.append(Check(
-        "demo repo (proof-demo-app)",
-        demo is not None and (demo / "index.html").exists(),
-        "clone the companion repo next to proof/ (git clone <url> proof-demo-app)",
-        required=False,
-        detail=str(demo) if demo else "not found",
-    ))
     return checks
 
 
@@ -114,22 +105,6 @@ def _docker_ok() -> bool:
         ).returncode == 0
     except Exception:  # noqa: BLE001
         return False
-
-
-def _find_demo_repo() -> Path | None:
-    env = os.environ.get("PROOF_DEMO_REPO")
-    candidates = [Path(env)] if env else []
-    here = Path.cwd()
-    candidates += [
-        here / "proof-demo-app",
-        here.parent / "proof-demo-app",
-        Path(__file__).resolve().parents[2] / "proof-demo-app",
-        Path.home() / "proof-demo-app",
-    ]
-    for c in candidates:
-        if c and (c / "index.html").exists() and (c / ".git").exists():
-            return c.resolve()
-    return None
 
 
 def print_report(checks: list[Check]) -> int:
@@ -154,13 +129,12 @@ def print_report(checks: list[Check]) -> int:
 
     live = any(c.name.startswith("NEBIUS") and c.ok for c in checks)
     gh = any(c.name.startswith("GITHUB") and c.ok for c in checks)
-    demo = any(c.name.startswith("demo repo") and c.ok for c in checks)
     shots = any(c.name.startswith("playwright") and c.ok for c in checks)
 
     print("-" * 62)
     states = [
-        ("offline demo", shots or True),  # core always checkable
-        ("live demo", live and demo and shots),
+        ("offline capture", shots or True),  # core always checkable
+        ("live model", live and shots),
         ("GitHub posting", live and gh),
     ]
     for label, ok in states:

@@ -805,8 +805,8 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
 .ov-card a { color: var(--link); text-decoration: none; }
 .ov-card a:hover { text-decoration: underline; }
 
-.demo-tag { font: 600 8px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: rgba(255, 200, 87, .1); border: 1px solid rgba(255, 200, 87, .35); color: var(--amber); }
-.demo-tag.live { background: rgba(58, 216, 134, .1); border-color: rgba(58, 216, 134, .4); color: var(--green); }
+.src-tag { font: 600 8px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: rgba(255, 200, 87, .1); border: 1px solid rgba(255, 200, 87, .35); color: var(--amber); }
+.src-tag.live { background: rgba(58, 216, 134, .1); border-color: rgba(58, 216, 134, .4); color: var(--green); }
 
 .repo-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .repo-search { flex: 1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #0c0f14; border: 1px solid var(--line); border-radius: 8px; max-width: 380px; }
@@ -934,3 +934,55 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
 .system-status i.warn { background: var(--amber); }
 .signal-badge.high { color: var(--red); background: var(--red-soft); }
 .signal-badge.pass { color: var(--green); background: var(--green-soft); }
+
+
+/* ── setup wizard (repos without the workflow) ─────────────────────── */
+.setup-wizard {
+  margin-top: 16px; padding: 16px; border: 1px dashed var(--line);
+  border-radius: 10px; background: var(--card-2); text-align: left;
+}
+.setup-wizard h4 { margin: 0 0 12px; font-size: 14px; }
+.setup-step { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.setup-step:last-of-type { border-bottom: 0; }
+.setup-step > b {
+  flex: 0 0 22px; height: 22px; border-radius: 50%;
+  background: var(--brand); color: #0b1220; font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.setup-body { flex: 1; font-size: 13px; }
+.setup-body p { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+.setup-status {
+  margin-left: 8px; font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 15%, transparent); color: var(--muted);
+}
+.setup-status.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.setup-status.bad { background: color-mix(in srgb, var(--err) 18%, transparent); color: var(--err); }
+.setup-secrets { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.setup-secrets li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--card-3);
+}
+.setup-secrets li.ok span { color: var(--ok); }
+.setup-secrets li.bad span { color: var(--err); }
+.setup-note { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+
+/* ── failure fix card ──────────────────────────────────────────────── */
+.fix-card {
+  margin-top: 14px; padding: 14px 16px; text-align: left;
+  border: 1px solid color-mix(in srgb, var(--err) 35%, transparent);
+  background: color-mix(in srgb, var(--err) 6%, var(--card-2));
+  border-radius: 10px;
+}
+.fix-card h4 { margin: 0 0 8px; font-size: 14px; }
+.fix-card h4 small { color: var(--muted); font-weight: 500; }
+.fix-card ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13px; }
+.fix-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ── URL field state + clickable overview CTA ──────────────────────── */
+#urlState { display: inline-flex; }
+#urlState svg { width: 16px; height: 16px; }
+#urlState.ok { color: var(--green); }
+#urlState.bad { color: var(--err); }
+.ov-card-action { cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.ov-card-action:hover { border-color: var(--brand); transform: translateY(-2px); }
+.ov-card-action b { color: var(--brand); font-weight: 600; }

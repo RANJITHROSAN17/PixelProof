@@ -100,7 +100,7 @@ def gh_get_pr(owner: str, repo: str, number: int, token: str) -> PRInfo:
 
 
 def clone_repo(clone_url: str, dest: Path, token: str | None = None) -> None:
-    """Full clone (small demo repos); auth via extraheader when token given."""
+    """Full clone (small repos); auth via extraheader when token given."""
     if dest.exists():
         shutil.rmtree(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)

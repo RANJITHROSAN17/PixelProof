@@ -35,7 +35,7 @@ flowchart TD
 ### 1. Evidence before opinion (the "sees it" contract)
 `review.py` forces every issue to carry `evidence` (diff line, test output, or
 screenshot observation). The system prompt forbids speculation. This is what
-separates Proof from diff-reading LLM reviewers, and it's what makes the demo
+separates Proof from diff-reading LLM reviewers, and it's what makes runs
 believable: judges see claims *and* the screenshots that back them.
 
 ### 2. BASE/HEAD image ordering is a contract, not a convention
@@ -61,7 +61,7 @@ Absent config → ecosystem guessing (`package.json` ⇒ npm, `pyproject.toml` �
 
 ### 6. Screenshots travel in-repo (`proof-artifacts` branch)
 GitHub comments can't host uploads; raw.githubusercontent URLs are stable and
-work in the PR UI without third-party image hosts (also keeps demo offline-safe).
+work in the PR UI without third-party image hosts (also keeps runs offline-safe).
 
 ## Phase 2: remote executor on Nebius AI Cloud
 
@@ -97,7 +97,7 @@ orchestrator ──ssh──▶ preemptible VM (docker + playwright preinstalled
 | screenshots (2 refs × routes × 2 viewports) | 10–30 s | server boot included |
 | **Nemotron VL call (Token Factory)** | **8–25 s** | 4–8 images, ~$0.003–0.01 |
 | artifacts + post | 3–8 s | |
-| **Total** | **~1–4 min** | within a 3-min demo if pre-warmed |
+| **Total** | **~1–4 min** | within a 3-min run if pre-warmed |
 
 ## Failure modes
 

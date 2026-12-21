@@ -123,3 +123,11 @@ workflow-secret flags). The UI labels itself `SNAPSHOT · <date>` — it never
 presents fabricated numbers. Core-API exhaustion (60/hr unauth) → workspace and
 metrics render the snapshot; repositories additionally try the search API
 (separate quota) before falling back.
+
+## 9. Composio notification (added with COMPOSIO_API_KEY)
+
+| Control / step | Handler | BE |
+|---|---|---|
+| Integrations → *Composio · notifications* card | `views.js renderIntegrations` | status from `GET /repos/{showcase}/actions/secrets` (name `COMPOSIO_API_KEY`, admin token) or workflow-file mention; links to proof.yml + app.composio.dev |
+| Workflow step `if [ -n "$COMPOSIO_API_KEY" ]; then pip install composio; fi` | `.github/workflows/proof.yml`, demo-app `pixelproof.yml` | installs the optional SDK only when the secret exists |
+| `proof notify` path in `orchestrator.review_worktrees` | `src/proof/notify.notify_review` | `composio.tools.execute(action, user_id=pixelproof, …)` → e.g. `SLACK_SEND_MESSAGE` with verdict + PR link. Statuses: **sent** / **skipped** (no key, no package, or no connected account — honest, run log line `Composio notify: …`) / **failed** (real error, run continues). Key: Actions secret only, never in the browser. |

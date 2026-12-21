@@ -258,16 +258,19 @@
     ]);
     const wfNebius = !!workflowText && /NEBIUS_API_KEY/.test(workflowText);
     const wfTavily = !!workflowText && /TAVILY_API_KEY/.test(workflowText);
+    const wfComposio = !!workflowText && /COMPOSIO_API_KEY/.test(workflowText);
     const hasNebiusSecret = Array.isArray(secretNames) && secretNames.includes("NEBIUS_API_KEY");
     const hasTavilySecret = Array.isArray(secretNames) && secretNames.includes("TAVILY_API_KEY");
+    const hasComposioSecret = Array.isArray(secretNames) && secretNames.includes("COMPOSIO_API_KEY");
+    const integStatus = (liveNow, wired) => liveNow
+      ? '<span class="integ-status on">secret configured</span>'
+      : wired ? '<span class="integ-status on">wired in proof.yml</span>'
+      : '<span class="integ-status off">not configured</span>';
     const wfLink = `<a href="https://github.com/${esc(data().DEFAULT_REPO)}/blob/main/.github/workflows/proof.yml" target="_blank" rel="noopener"><code>proof.yml ↗</code></a>`;
 
-    const nebStatus = hasNebiusSecret ? `<span class="integ-status on">secret configured</span>`
-      : wfNebius ? `<span class="integ-status on">wired in proof.yml</span>`
-      : `<span class="integ-status off">not found</span>`;
-    const tavStatus = hasTavilySecret ? `<span class="integ-status on">secret configured</span>`
-      : wfTavily ? `<span class="integ-status on">wired in proof.yml</span>`
-      : `<span class="integ-status off">not found</span>`;
+    const nebStatus = integStatus(hasNebiusSecret, wfNebius);
+    const tavStatus = integStatus(hasTavilySecret, wfTavily);
+    const compStatus = integStatus(hasComposioSecret, wfComposio);
 
     grid.innerHTML = `
       <div class="integ-card">
@@ -300,6 +303,14 @@
         </div>
         <p>Search endpoint checks changed dependencies for CVEs/advisories (evidence #4). ${hasTavilySecret ? "TAVILY_API_KEY is present in Actions secrets (name only)." : "Wired via TAVILY_API_KEY in Actions secrets; the step skips gracefully without a key."}</p>
         <div class="ic-foot">${wfLink}<a href="https://www.tavily.com" target="_blank" rel="noopener"><code>tavily.com</code></a></div>
+      </div>
+      <div class="integ-card">
+        <div class="ic-head">
+          <span class="ic-name"><svg><use href="#i-plug"/></svg>Composio · notifications</span>
+          ${compStatus}
+        </div>
+        <p>After each review posts, the pipeline pushes the verdict to a connected app (Slack, Gmail, Linear …) through Composio's tools API. ${hasComposioSecret ? "COMPOSIO_API_KEY is present in Actions secrets (name only)." : "Requires the COMPOSIO_API_KEY secret"} and an account connected in the Composio dashboard for user <code>pixelproof</code>. Skips honestly when either is missing.</p>
+        <div class="ic-foot">${wfLink}<a href="https://app.composio.dev" target="_blank" rel="noopener"><code>app.composio.dev</code></a></div>
       </div>`;
 
     $$("[data-integ]").forEach((button) =>

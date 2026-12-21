@@ -254,6 +254,22 @@ def review_worktrees(
         except Exception as e:  # noqa: BLE001 — posting must not kill the run
             log(f"WARN: could not post to GitHub ({e}); review saved locally")
 
+    if review_url:
+        # Optional Composio notification — server-side only, honest skip/fail.
+        try:
+            from .notify import notify_review
+
+            issues = result.get("issues") if isinstance(result.get("issues"), list) else None
+            notice = notify_review(
+                f"{owner}/{repo}", number,
+                str(result.get("verdict", "comment")).lower(),
+                review_url=review_url,
+                issues=len(issues) if issues else None,
+            )
+            log(f"Composio notify: {notice['status']} — {notice['reason']}")
+        except Exception as e:  # noqa: BLE001 — notify must never kill the run
+            log(f"WARN: Composio notify failed ({e})")
+
     return RunOutcome(
         run_id=run_dir.name,
         run_dir=run_dir,

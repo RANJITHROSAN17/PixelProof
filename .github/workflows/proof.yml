@@ -43,9 +43,11 @@ jobs:
         env:
           NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROOF_EXECUTOR: docker
         run: |
           PR="${{ github.event.pull_request.number || inputs.pr || github.event.client_payload.pr }}"
           echo "Reviewing PR #$PR on $GITHUB_REPOSITORY"
+          if [ -n "$COMPOSIO_API_KEY" ]; then pip install --quiet composio; fi
           proof review-pr "$GITHUB_REPOSITORY" --pr "$PR"

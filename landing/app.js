@@ -51,6 +51,8 @@
     });
     const crumbLast = $(".breadcrumbs span");
     if (crumbLast) crumbLast.textContent = section === "Reviews" ? "PR #482" : section;
+    const crumbRepo = $('.breadcrumbs a[href="#acme-web"]');
+    if (crumbRepo) crumbRepo.textContent = section === "Reviews" ? "acme-web" : "Workspace";
     if (window.__proofViews) window.__proofViews.onShow(section);
     try {
       history.replaceState(null, "", section === "Reviews" ? "#reviews" : `#${section.toLowerCase()}`);

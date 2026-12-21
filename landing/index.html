@@ -154,7 +154,7 @@
             <div class="pr-meta">
               <span class="status-badge danger"><svg><use href="#i-x"/></svg>Changes requested</span>
               <span class="author-line"><span class="avatar blue">MR</span><strong>maya-ross</strong> wants to merge</span>
-              <code>fix/mobile-nav</code><svg class="tiny-arrow"><use href="#i-chevron"/></svg><code>main</code>
+              <span class="branch-chip"><svg><use href="#i-branch"/></svg><code>fix/mobile-nav</code></span><svg class="tiny-arrow"><use href="#i-chevron"/></svg><code>main</code>
               <span>·</span><span>updated 2m ago</span>
             </div>
           </div>
@@ -303,7 +303,7 @@
                     <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>AI review</strong><small>NVIDIA Nemotron via Nebius</small></div><time>8.0s</time></li>
                     <li class="done"><i><svg><use href="#i-check"/></svg></i><div><strong>Review published</strong><small>GitHub check #482</small></div><time>0.2s</time></li>
                   </ol>
-                  <button class="run-link" data-toast="Run log copied to clipboard">View raw run log <svg><use href="#i-chevron"/></svg></button>
+                  <button class="run-link" id="runLogBtn">View raw run log <svg><use href="#i-chevron"/></svg></button>
                 </article>
 
                 <article class="side-card evidence-map">
@@ -470,7 +470,7 @@ Ran 4 tests in 0.005s
       <form id="reviewForm">
         <label for="prUrl">Pull request URL</label>
         <div class="url-input"><svg><use href="#i-github"/></svg><input id="prUrl" type="url" value="https://github.com/RANJITHROSAN17/pixelproof-demo-app/pull/3" required /><span id="urlState"><svg><use href="#i-check"/></svg></span></div>
-        <div class="form-grid"><label>Executor<select id="executor"><option>Auto (recommended)</option><option>Local sandbox</option><option>Docker</option></select></label><label>Review depth<select><option>Balanced</option><option>Fast</option><option>Thorough</option></select></label></div>
+        <div class="run-note"><svg><use href="#i-github"/></svg><span><strong>Runs on GitHub Actions</strong> — proof installed from source, balanced depth, executor chosen by the workflow. Evidence: tests + screenshots + pixel diff + advisories.</span></div>
         <div class="review-includes"><span><svg><use href="#i-terminal"/></svg>Run tests</span><span><svg><use href="#i-eye"/></svg>Visual diff</span><span><svg><use href="#i-code"/></svg>Code analysis</span><span><svg><use href="#i-shield"/></svg>Advisories</span></div>
         <footer><button type="button" class="btn secondary modal-close">Cancel</button><button type="submit" class="btn primary"><svg><use href="#i-spark"/></svg>Start review</button></footer>
       </form>

@@ -568,6 +568,12 @@
     $("#patInput").addEventListener("keydown", (event) => { if (event.key === "Enter") void connect(); });
     $$(".modal-close", connectModal).forEach((button) => button.addEventListener("click", closeConnect));
     connectModal.addEventListener("click", (event) => { if (event.target === connectModal) closeConnect(); });
+    const runLogBtn = $("#runLogBtn");
+    if (runLogBtn) runLogBtn.addEventListener("click", () => {
+      const url = state.review && state.review.run && state.review.run.html_url;
+      if (url) window.open(url, "_blank", "noopener");
+      else toast("Demo run · no live run to open yet");
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !connectModal.hidden) closeConnect();
     });

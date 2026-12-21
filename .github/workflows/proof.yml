@@ -28,6 +28,7 @@ concurrency:
 permissions:
   contents: write        # push screenshots to proof-artifacts branch
   pull-requests: write   # post the review
+  statuses: write        # post the merge-gating proof/visual-review check
 
 jobs:
   proof:

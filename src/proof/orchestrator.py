@@ -15,7 +15,13 @@ from typing import Callable
 
 from .capture import CaptureReport, capture_pairs
 from .config import Settings
-from .github import make_run_id, post_review, push_artifacts
+from .github import (
+    STATUS_CONTEXT,
+    make_run_id,
+    post_commit_status,
+    post_review,
+    push_artifacts,
+)
 from .nebius import NebiusClient
 from .repo import (
     clone_repo,
@@ -268,6 +274,23 @@ def review_worktrees(
                 markdown, str(result.get("verdict", "comment")).lower(),
             )
             log(f"posted review → {review_url}")
+            # Enforceable verdict: push proof/visual-review on the head
+            # commit so branch protection can require it (best-effort).
+            issues_l = result.get("issues")
+            visual_l = result.get("visual_regressions")
+            status_desc = post_commit_status(
+                settings, owner, repo, head_sha,
+                str(result.get("verdict", "comment")).lower(),
+                issues=len(issues_l) if isinstance(issues_l, list) else 0,
+                visual=len(visual_l) if isinstance(visual_l, list) else 0,
+                cost_usd=neb.usage.cost_usd,
+                target_url=review_url,
+            )
+            log(
+                f"status {STATUS_CONTEXT} → {status_desc}"
+                if status_desc
+                else "WARN: proof status not posted (best-effort)"
+            )
         except Exception as e:  # noqa: BLE001 — posting must not kill the run
             log(f"WARN: could not post to GitHub ({e}); review saved locally")
 

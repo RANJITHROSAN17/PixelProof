@@ -151,6 +151,62 @@ def post_review(
     return r.json().get("html_url", "")
 
 
+# Merge-gating commit status: turns the review from an advisory comment
+# into an ENFORCEABLE check — maintainers add `proof/visual-review` to
+# required status checks and CHANGES_REQUESTED blocks the merge.
+STATUS_CONTEXT = "proof/visual-review"
+
+
+def status_state(verdict: str) -> tuple[str, str]:
+    """Pure verdict -> (GitHub state, verb) mapping — unit-tested."""
+    v = (verdict or "").lower()
+    if v in ("request_changes", "changes_requested"):
+        return "failure", "changes requested"
+    if v == "approve":
+        return "success", "approve"
+    return "success", "comment"
+
+
+def post_commit_status(
+    settings: Settings,
+    owner: str,
+    repo: str,
+    sha: str,
+    verdict: str,
+    *,
+    issues: int = 0,
+    visual: int = 0,
+    cost_usd: float | None = None,
+    target_url: str = "",
+) -> str:
+    """POST /repos/{o}/{r}/commits/{sha}/status — returns the posted
+    description, or "" on any failure. Never raises: the review comment is
+    the primary artifact; the status is best-effort by contract."""
+    state, verb = status_state(verdict)
+    desc = f"Proof {verb}"
+    if issues:
+        desc += f" \u00b7 {issues} issue{'s' if issues != 1 else ''}"
+    if visual:
+        desc += f" ({visual} visual)"
+    if cost_usd is not None:
+        desc += f" \u00b7 ~${cost_usd:.4f}"
+    desc = desc[:140]
+    payload = {"state": state, "description": desc, "context": STATUS_CONTEXT}
+    if target_url:
+        payload["target_url"] = target_url
+    try:
+        r = httpx.post(
+            f"{API}/repos/{owner}/{repo}/commits/{sha}/status",
+            headers=_headers(settings.github_token),
+            json=payload,
+            timeout=30,
+        )
+        r.raise_for_status()
+        return desc
+    except Exception:  # noqa: BLE001 — best-effort by contract
+        return ""
+
+
 def make_run_id() -> str:
     import time
 

@@ -807,6 +807,11 @@ kbd { font: 500 9px/1 var(--mono); color: var(--muted); background: var(--surfac
 
 .src-tag { font: 600 8px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: rgba(255, 200, 87, .1); border: 1px solid rgba(255, 200, 87, .35); color: var(--amber); }
 .src-tag.live { background: rgba(58, 216, 134, .1); border-color: rgba(58, 216, 134, .4); color: var(--green); }
+/* proof/visual-review commit-status chip (merge gate) */
+.proof-status { text-transform: none; letter-spacing: .04em; font-size: 9px; }
+.proof-status.ok { background: rgba(58, 216, 134, .1); border-color: rgba(58, 216, 134, .4); color: var(--green); }
+.proof-status.bad { background: rgba(255, 99, 99, .1); border-color: rgba(255, 99, 99, .4); color: #ff6363; }
+.proof-status.none { background: rgba(160, 170, 190, .1); border-color: rgba(160, 170, 190, .35); color: #93a0b5; }
 
 .repo-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .repo-search { flex: 1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #0c0f14; border: 1px solid var(--line); border-radius: 8px; max-width: 380px; }

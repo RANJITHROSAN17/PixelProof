@@ -22,7 +22,7 @@ Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates a
 3. boots the app and captures before/after screenshots of every configured route at desktop and mobile viewports,
 4. **measures** each screenshot pair with a pixel-diff (change ratio + bounding box); pairs below the noise floor are filtered out before any model call,
 5. sends the remaining evidence — diff, test log, measured pairs — to **NVIDIA Nemotron 3.5 Super VL** hosted on **Nebius Token Factory**,
-6. posts a structured, evidence-grounded review back on the PR: verdict, issues with citations, visual regressions with measured percentages, embedded BASE→HEAD screenshots on the `proof-artifacts` branch, and a footer with the exact token usage and dollar cost of the review.
+6. posts a structured, evidence-grounded review back on the PR: verdict, issues with citations, visual regressions with measured percentages, embedded BASE→HEAD screenshots on the `proof-artifacts` branch, and a footer with the exact token usage and dollar cost of the review — plus the **`proof/visual-review` commit status** on the head SHA, so maintainers can require the check in branch protection and block merges on `request_changes`.
 
 **Why.** AI reviewers read diffs but never run the code, so they structurally cannot see that a change broke the mobile layout while all tests stay green. Independent benchmarks show the resulting false-positive problem (Greptile ~11 findings/run, Qodo ~25%). Proof replaces opinion with evidence: every claim cites a diff line, a test result, or a measured screenshot difference a human can verify by looking.
 

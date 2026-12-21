@@ -695,6 +695,7 @@
       return;
     }
     state.review = { comment, run, slug, pr, parsed: parseReview(comment.body) };
+    void syncProofStatus();
     if (reviewModal.hidden) {
       // run finished in the background — chip + toast, no forced modal
       setRunChip("ready", `Review ready · ${slug}#${pr}`);
@@ -755,6 +756,43 @@
     const rest = md.slice(match.index + match[0].length);
     const end = rest.search(/\n#### |\n### /);
     return (end < 0 ? rest : rest.slice(0, end)).trim();
+  }
+
+  // Merge gate: surface the proof/visual-review commit status when present.
+  // Honest states only: shown when posted, "not posted" when the API says so,
+  // hidden entirely when we cannot know (no token / rate-limited / offline).
+  async function syncProofStatus() {
+    const el = document.getElementById("proofStatus");
+    if (!el) return;
+    const rev = state.review;
+    if (!rev || !token.get()) { el.hidden = true; return; }
+    try {
+      const prData = await gh("GET", `/repos/${rev.slug}/pulls/${rev.pr}`);
+      const sha = prData && prData.head && prData.head.sha;
+      if (!sha) { el.hidden = true; return; }
+      const data = await gh("GET", `/repos/${rev.slug}/commits/${sha}/statuses`);
+      const st = ((data && data.statuses) || [])
+        .find((s) => s.context === "proof/visual-review");
+      el.hidden = false;
+      el.style.cursor = "";
+      el.onclick = null;
+      if (!st) {
+        el.className = "src-tag proof-status none";
+        el.textContent = "Proof check · not posted";
+        el.title = "No proof/visual-review status on this commit yet — run a review to post one.";
+        return;
+      }
+      const ok = st.state === "success";
+      el.className = `src-tag proof-status ${ok ? "ok" : "bad"}`;
+      el.textContent = `Proof check · ${ok ? "\u2713 pass" : "\u2717 fail"}`;
+      el.title = st.description || "proof/visual-review";
+      if (st.target_url) {
+        el.style.cursor = "pointer";
+        el.onclick = () => window.open(st.target_url, "_blank", "noopener");
+      }
+    } catch (_) {
+      el.hidden = true; // rate-limited/offline: honest absence, never a fake state
+    }
   }
 
   function parseReview(md) {
@@ -1031,6 +1069,7 @@
       openConnect,
       gh,
       parseReview,
+      refreshProofStatus: syncProofStatus,
       postReviewTo: async (slug, pr, event, body) => {
         const posted = await gh("POST", `/repos/${slug}/pulls/${pr}/reviews`, {
           event,

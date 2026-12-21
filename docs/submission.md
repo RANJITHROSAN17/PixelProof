@@ -10,7 +10,7 @@
 
 ## Short description (one line)
 
-Open-source AI code review that installs, tests, boots and screenshots every pull request, then has NVIDIA Nemotron 3.5 Super VL judge diff + tests + before/after screenshots as measured evidence — ~$0.005 per review, on Nebius Token Factory.
+Open-source AI code review that installs, tests, boots and screenshots every pull request, then has NVIDIA Nemotron 3.5 Super VL judge diff + tests + before/after screenshots as measured evidence — ≈$0.002 per review, on Nebius Token Factory.
 
 ## Project description (full)
 
@@ -18,7 +18,7 @@ Open-source AI code review that installs, tests, boots and screenshots every pul
 Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates allowed) review agent. When a PR opens — via GitHub Actions, a signature-verified webhook, or the CLI — Proof:
 
 1. clones the base and head commits and computes the unified diff,
-2. installs dependencies and runs the test suite for the PR head inside a sandbox (Docker by default; a local executor for trusted repos; a Nebius AI Cloud VM executor on the roadmap),
+2. installs dependencies and runs the test suite for the PR head inside a sandbox (executor `auto`: Docker when available, local otherwise — `PROOF_EXECUTOR` pins it; a Nebius AI Cloud VM executor is on the roadmap),
 3. boots the app and captures before/after screenshots of every configured route at desktop and mobile viewports,
 4. **measures** each screenshot pair with a pixel-diff (change ratio + bounding box); pairs below the noise floor are filtered out before any model call,
 5. sends the remaining evidence — diff, test log, measured pairs — to **NVIDIA Nemotron 3.5 Super VL** hosted on **Nebius Token Factory**,
@@ -32,7 +32,7 @@ Proof is an open-source (MPL-2.0, file-level copyleft — no closed duplicates a
 
 **NVIDIA track (Nemotron 3.5 Super VL).** Model version `nvidia/Nemotron-3.5-Super-VL`, hosting provider **Nebius Token Factory** (public endpoint). Contribution is central, not decorative: the model's *vision* is the only way Proof can classify BASE/HEAD screenshot pairs — the demo shows it catching a mobile-only header overlap that the project's own test suite passes. Demonstrated in `src/proof/review.py`, `scripts/e2e_mock.py`, and the demo video.
 
-**Results so far (offline harness, `eval/`).** ProofBench measure stage: **precision 100%, recall 100%** (3 TP / 0 FP / 2 TN / 0 FN) separating true visual regressions from antialiasing noise; full pipeline integration test green (28 tests); live demo repo catches a real 18.25%-pixel mobile regression with tests green.
+**Results so far (offline harness, `eval/`).** ProofBench measure stage: **precision 100%, recall 100%** (3 TP / 0 FP / 2 TN / 0 FN) separating true visual regressions from antialiasing noise; full pipeline integration suite green (**54 tests**, zero network); the live showcase repo runs **22/22 green** and catches a real 18.25%-pixel mobile regression with tests green.
 
 ## Try it
 
@@ -52,7 +52,7 @@ proof review-local ../proof-demo-app --base main --head fix/mobile-nav  # live m
 - [x] **Nebius Token Factory** — core inference (required)
 - [x] **NVIDIA — Nemotron 3.5 Super VL** — review model (Best Use of NVIDIA track)
 - [x] **Tavily** — Search endpoint: changed dependencies are extracted from the unified diff and queried for CVEs/advisories; findings render as a sourced "Dependency advisories" section and enter the model's evidence packet (`src/proof/advisories.py`). *Key configured (local `.env` + demo-repo Actions secret) and verified end-to-end: a real dependency diff returned live CVE/advisory findings through the Search endpoint; other repos just add their own `TAVILY_API_KEY` (Builder Program credits cover it).*
-- [ ] **Composio** — *(if built: GitHub toolkit as review-posting transport)*
+- [x] **Composio** — post-review team notifications through connected apps (`src/proof/notify.py`: default `SLACK_SEND_MESSAGE`, env-overridable; missing connected account → honest *skipped*, never a failed run). *Key in local `.env` + Actions + Dependabot secrets; SDK validated live.*
 
 ## Feedback questions (draft answers)
 

@@ -97,13 +97,36 @@ def cmd_review_pr(args: argparse.Namespace) -> int:
 
 
 # -------------------------------------------------------- review-local
+def resolve_local_neb(settings, mock: bool = False):
+    """Live client, or a clearly-labeled offline mock.
+
+    Zero-key runs must still work (demo-first rule: the pipeline is always
+    demonstrable) — but the mock is loudly labeled, never passed off as live.
+    Returns (neb_or_None, mode) where None means "build the live client".
+    """
+    from .mock import MockNebius
+    if mock:
+        return MockNebius(), "mock (--mock)"
+    if not settings.nebius_api_key:
+        return MockNebius(), "mock (NEBIUS_API_KEY not set — offline fallback)"
+    return None, "live"
+
+
 def cmd_review_local(args: argparse.Namespace) -> int:
     from .config import Settings
     from .orchestrator import review_local
 
     s = Settings.from_env()
+    neb, mode = resolve_local_neb(s, mock=args.mock)
+    if mode != "live":
+        print(
+            f"\n⚠ offline mode: {mode}\n"
+            "  Running the full pipeline with a LABELED mock model — the review\n"
+            "  below says MOCK in its footer. Set NEBIUS_API_KEY for real reviews.\n",
+            file=sys.stderr,
+        )
     outcome = review_local(
-        s, Path(args.path), base_ref=args.base, head_ref=args.head
+        s, Path(args.path), base_ref=args.base, head_ref=args.head, neb=neb
     )
     print("\n" + "=" * 60)
     print(outcome.markdown)
@@ -165,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("path", help="path to git repository")
     p.add_argument("--base", required=True, help="base ref (e.g. main)")
     p.add_argument("--head", default="HEAD", help="head ref (default HEAD)")
+    p.add_argument("--mock", action="store_true",
+                   help="offline labeled mock model (auto when no API key)")
     p.set_defaults(func=cmd_review_local)
 
     p = sub.add_parser("serve", help="run the GitHub webhook server")

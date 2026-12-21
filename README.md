@@ -109,7 +109,9 @@ proof smoke                            # connectivity + model list + cost
 proof review-pr owner/repo --pr 123     # full pipeline on any GitHub PR
 ```
 
-**No Docker? No problem.** PixelProof auto-selects a **local executor** for trusted repos (and whenever Docker is unavailable). `PROOF_EXECUTOR=auto|local|docker`; untrusted PRs should use `docker`.
+**No Docker? No problem.** `PROOF_EXECUTOR=auto|local|docker` — `auto` (default) uses Docker when available and falls back to local; pin `local` for trusted repos and `docker` for untrusted PR code.
+
+**No API key yet?** `proof review-local` auto-runs the full pipeline with a **clearly-labeled offline mock** (the review says `MOCK` in its footer; `--mock` forces it) — the demo never dead-ends.
 
 ## CLI reference
 

@@ -23,6 +23,7 @@
     scopes: "",
     chipMode: null,
     sessionRuns: new Set(),
+    setupPoll: null,
     sessionCost: 0,
   };
   const DECISIONS_KEY = "pixelproof.decisions.v1";
@@ -662,11 +663,15 @@
     copy.insertAdjacentHTML("afterend", `
       <div class="setup-wizard" id="setupWizard">
         <h4>Set up PixelProof in <code>${esc(slug)}</code></h4>
+        <div class="setup-auto">
+          <p><strong>One click, then walk away.</strong> Installs the workflow (opens an install PR only if branch rules require one), waits for it to land, and starts your review automatically. Only a missing <code>NEBIUS_API_KEY</code> needs you — secrets can't be set from a browser.</p>
+          <button class="btn primary" id="wfAutoStartBtn"><svg><use href="#i-spark"/></svg>Install &amp; auto-start</button>
+        </div>
         <div class="setup-step">
           <b>1</b><div class="setup-body">
             <strong>Install the workflow file</strong>
             <span class="setup-status" id="wfStatus">not installed</span>
-            <p>Writes <code>.github/workflows/pixelproof.yml</code> to <code>${esc(branch)}</code> using your token.</p>
+            <p id="wfInstallDesc">Writes <code>.github/workflows/pixelproof.yml</code> to <code>${esc(branch)}</code> using your token.</p>
             <button class="btn primary" id="wfInstallBtn">Install workflow file</button>
           </div>
         </div>
@@ -689,34 +694,82 @@
       </div>`);
 
     const installBtn = $("#wfInstallBtn");
-    if (installBtn) installBtn.addEventListener("click", async () => {
-      if (!token.get()) { openConnect(); return; }
-      installBtn.disabled = true;
-      installBtn.textContent = "Installing…";
-      const showPr = (pr) => {
-        const status = $("#wfStatus");
+    let installing = false;
+    const findInstallPr = (prs) => (Array.isArray(prs) ? prs : []).find(
+      (pr) => pr.head && typeof pr.head.ref === "string" && pr.head.ref.startsWith("pixelproof-install"));
+
+    const showPr = (pr) => {
+      const status = $("#wfStatus");
+      if (status) {
         status.textContent = `PR #${pr.number} opened ✓`;
         status.classList.add("ok");
         status.classList.remove("bad");
-        let link = $("#wfPrLink");
-        if (!link) {
-          link = document.createElement("a");
-          link.id = "wfPrLink";
-          link.className = "btn secondary";
-          link.target = "_blank";
-          link.rel = "noopener";
-          installBtn.insertAdjacentElement("afterend", link);
+      }
+      const desc = $("#wfInstallDesc");
+      if (desc) desc.innerHTML = `Opened install PR #${pr.number} — merge it to activate reviews.`;
+      let link = $("#wfPrLink");
+      if (!link) {
+        link = document.createElement("a");
+        link.id = "wfPrLink";
+        link.className = "btn secondary";
+        link.target = "_blank";
+        link.rel = "noopener";
+        installBtn.insertAdjacentElement("afterend", link);
+      }
+      link.href = pr.html_url;
+      link.textContent = `Open PR #${pr.number} ↗`;
+      // From here the button only *checks* — it never creates another PR.
+      installBtn.dataset.mode = "check";
+      installBtn.disabled = false;
+      installBtn.textContent = "Check install PR";
+      toast(`Your repo rules require a PR — opened #${pr.number}. Merge it, then re-check.`, null, {
+        label: `Open PR #${pr.number} ↗`,
+        onClick: () => window.open(pr.html_url, "_blank", "noopener"),
+      });
+      void refreshSecrets(slug, secretsPage);
+      void waitForWorkflow(); // merge the PR → review starts itself
+    };
+
+    // Read-only: report the existing install PR (or a landed workflow).
+    // Never writes, never creates a branch or PR.
+    async function checkInstall() {
+      if (!token.get()) { openConnect(); return; }
+      installBtn.disabled = true;
+      installBtn.textContent = "Checking…";
+      try {
+        const workflows = await gh("GET", `/repos/${slug}/actions/workflows`);
+        const wf = (workflows.workflows || []).find((w) => w.state === "active" && /pixelproof/i.test(`${w.path} ${w.name}`));
+        if (wf) {
+          const status = $("#wfStatus");
+          if (status) { status.textContent = "installed ✓"; status.classList.add("ok"); status.classList.remove("bad"); }
+          installBtn.dataset.mode = "done";
+          installBtn.disabled = true;
+          installBtn.textContent = "Installed ✓";
+          toast("Workflow is installed — use Re-check & start review");
+          return;
         }
-        link.href = pr.html_url;
-        link.textContent = `Open PR #${pr.number} ↗`;
-        installBtn.disabled = false;
-        installBtn.textContent = "Check install PR";
-        toast(`Your repo rules require a PR — opened #${pr.number}. Merge it, then re-check.`, null, {
-          label: `Open PR #${pr.number} ↗`,
-          onClick: () => window.open(pr.html_url, "_blank", "noopener"),
-        });
-        void refreshSecrets(slug, secretsPage);
-      };
+        const prs = await gh("GET", `/repos/${slug}/pulls?state=open&per_page=100`);
+        const open = findInstallPr(prs);
+        if (open) { showPr(open); return; }
+        const status = $("#wfStatus");
+        if (status) { status.textContent = "no install PR yet"; status.classList.remove("ok"); status.classList.add("bad"); }
+        // A closed-without-merge PR: allow a fresh install again.
+        installBtn.dataset.mode = "";
+        toast("No install PR found — install the workflow file first", "error");
+      } catch (error) {
+        toast(`Check failed · ${error.message}`, "error");
+      } finally {
+        if (installBtn.dataset.mode !== "check" && installBtn.dataset.mode !== "done") { installBtn.disabled = false; installBtn.textContent = "Install workflow file"; }
+      }
+    }
+
+    // Install once. Returns "installed" | "pr"; throws on failure.
+    async function doInstall() {
+      if (installing) return "busy";
+      if (!token.get()) { openConnect(); return "busy"; }
+      installing = true;
+      installBtn.disabled = true;
+      installBtn.textContent = "Installing…";
       try {
         const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml", { signal: AbortSignal.timeout(15_000) });
         if (!res.ok) throw new Error(`couldn't fetch proof.yml (${res.status})`);
@@ -736,14 +789,16 @@
         } catch (err) {
           if (!String(err && err.message).includes("HTTP 409")) throw err;
           // Branch rules forbid direct pushes → commit to a branch and open a PR.
+          // Reuse an existing install PR if one is already open — never duplicate.
+          // If the listing itself fails, abort rather than risk a duplicate PR.
           let open = null;
           try {
             const prs = await gh("GET", `/repos/${slug}/pulls?state=open&per_page=100`);
-            open = (Array.isArray(prs) ? prs : []).find(
-              (pr) => pr.head && typeof pr.head.ref === "string" && pr.head.ref.startsWith("pixelproof-install")
-            );
-          } catch (_) { /* listing failed — try creating fresh */ }
-          if (open) { showPr(open); return; }
+            open = findInstallPr(prs);
+          } catch (listErr) {
+            throw new Error(`couldn't list open PRs (${listErr.message}) — retry to avoid duplicate install PRs`);
+          }
+          if (open) { showPr(open); return "pr"; }
           const ref = await gh("GET", `/repos/${slug}/git/ref/heads/${branch}`);
           const sha = ref && ref.object && ref.object.sha;
           if (!sha) throw new Error("couldn't read the base branch ref");
@@ -761,19 +816,89 @@
             body: "Adds `.github/workflows/pixelproof.yml` (installed by PixelProof setup). Merge this PR to activate evidence-grounded reviews.",
           });
           showPr(pr);
-          return;
+          return "pr";
         }
-        $("#wfStatus").textContent = "installed ✓";
-        $("#wfStatus").classList.add("ok");
+        const status = $("#wfStatus");
+        if (status) { status.textContent = "installed ✓"; status.classList.add("ok"); status.classList.remove("bad"); }
+        installBtn.disabled = true;
+        installBtn.textContent = "Installed ✓";
         toast("Workflow file installed");
         void refreshSecrets(slug, secretsPage);
+        return "installed";
       } catch (error) {
         installBtn.disabled = false;
+        installBtn.dataset.mode = "";
         installBtn.textContent = "Install workflow file";
         const status = $("#wfStatus");
-        status.textContent = "failed";
-        status.classList.add("bad");
+        if (status) { status.textContent = "failed"; status.classList.add("bad"); }
         toast(`Install failed · ${error.message}`, "error");
+        return "failed";
+      } finally {
+        installing = false;
+      }
+    }
+
+    // Poll for the workflow to land (merge the install PR), then dispatch
+    // automatically. The one thing the browser cannot do — setting
+    // NEBIUS_API_KEY — pauses here with a clear pointer instead.
+    function stopSetupPoll() {
+      if (state.setupPoll) { window.clearInterval(state.setupPoll); state.setupPoll = null; }
+    }
+    async function workflowReady() {
+      const workflows = await gh("GET", `/repos/${slug}/actions/workflows`);
+      const wf = (workflows.workflows || []).find((w) => w.state === "active" && /pixelproof/i.test(`${w.path} ${w.name}`));
+      if (!wf) return false;
+      let names = null;
+      try {
+        const sec = await gh("GET", `/repos/${slug}/actions/secrets`);
+        names = (sec.secrets || []).map((s) => s.name);
+      } catch (_) { /* no admin — can't verify; the run's guard covers it */ }
+      if (names && !names.includes("NEBIUS_API_KEY")) return "needs-secret";
+      return true;
+    }
+    function waitForWorkflow() {
+      if (state.setupPoll) return;
+      const status = $("#wfStatus");
+      if (status && !/PR #\d+/.test(status.textContent)) status.textContent = "waiting for install…";
+      let tries = 0;
+      const check = async () => {
+        tries += 1;
+        try {
+          const ready = await workflowReady();
+          if (ready === "needs-secret") {
+            stopSetupPoll();
+            const sec = $("#secStatus");
+            if (sec) { sec.textContent = "NEBIUS_API_KEY missing"; sec.classList.add("bad"); }
+            toast("Set NEBIUS_API_KEY (step 2), then Re-check & start review", "error");
+            return;
+          }
+          if (ready) { stopSetupPoll(); startFromUrl(); return; }
+          // Keep "PR #N opened ✓" visible while waiting — don't replace it.
+          if (status && !/PR #\d+/.test(status.textContent)) status.textContent = `waiting for install… (${tries * 8}s)`;
+          if (tries >= 45) { stopSetupPoll(); toast("Still waiting — merge the install PR, then Re-check & start review", "error"); }
+        } catch (_) { /* transient — keep polling */ }
+      };
+      void check(); // check right away — don't make the user wait a full interval
+      state.setupPoll = window.setInterval(check, 8000);
+    }
+
+    if (installBtn) installBtn.addEventListener("click", () => {
+      if (installBtn.dataset.mode === "check") void checkInstall();
+      else void doInstall();
+    });
+    const autoStartBtn = $("#wfAutoStartBtn");
+    if (autoStartBtn) autoStartBtn.addEventListener("click", async () => {
+      if (!token.get()) { openConnect(); return; }
+      autoStartBtn.disabled = true;
+      autoStartBtn.textContent = "Installing…";
+      const outcome = await doInstall();
+      if (outcome === "installed" || outcome === "pr") {
+        autoStartBtn.textContent = "Waiting for install…";
+        stopSetupPoll(); // reset so waitForWorkflow checks right away
+        waitForWorkflow();
+      } else if (outcome === "failed") {
+        autoStartBtn.disabled = false;
+        autoStartBtn.textContent = "Install & auto-start";
       }
     });
 

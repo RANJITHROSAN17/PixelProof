@@ -567,10 +567,27 @@
       setProgress(`Queueing a live pipeline run for ${slug}#${pr}…`, 38);
       if (stale()) return;
       const dispatchedAt = Date.now();
-      await gh("POST", `/repos/${slug}/actions/workflows/${workflow.id}/dispatches`, {
-        ref: repoMeta.default_branch,
-        inputs: { pr: String(pr) },
-      });
+      try {
+        await gh("POST", `/repos/${slug}/actions/workflows/${workflow.id}/dispatches`, {
+          ref: repoMeta.default_branch,
+          inputs: { pr: String(pr) },
+        });
+      } catch (dispatchError) {
+        if (stale()) return;
+        // An installed workflow from before manual dispatch existed has
+        // no workflow_dispatch trigger — offer an upgrade, not a dead end.
+        if (/HTTP 422/.test(dispatchError.message) && /workflow_dispatch/.test(dispatchError.message)) {
+          setSteps([
+            { label: `Repository ${slug}`, state: "done" },
+            { label: `Workflow ${workflow.name}`, state: "done" },
+            { label: "Installed workflow is outdated", state: "error" },
+          ]);
+          setProgress("This repo's workflow predates manual dispatch — upgrade it to the current version, then re-check.", 100);
+          renderSetupWizard(slug, repoMeta, { upgrade: true });
+          return;
+        }
+        throw dispatchError;
+      }
       if (stale()) return;
 
       setSteps([
@@ -740,24 +757,27 @@
   }
 
   // ── setup wizard for repos without the workflow ────────────────────
-  function renderSetupWizard(slug, repoMeta) {
+  function renderSetupWizard(slug, repoMeta, opts = {}) {
+    const upgrade = !!opts.upgrade;
     const copy = $("#progressCopy");
     if (!copy) return;
     const branch = (repoMeta && repoMeta.default_branch) || "main";
     const secretsPage = `https://github.com/${slug}/settings/secrets/actions`;
     copy.insertAdjacentHTML("afterend", `
       <div class="setup-wizard" id="setupWizard">
-        <h4>Set up PixelProof in <code>${esc(slug)}</code></h4>
+        <h4>${upgrade ? "Upgrade" : "Set up"} PixelProof in <code>${esc(slug)}</code></h4>
         <div class="setup-auto">
           <p><strong>One click, then walk away.</strong> Installs the workflow (opens an install PR only if branch rules require one), waits for it to land, and starts your review automatically. Only a missing <code>NEBIUS_API_KEY</code> needs you — secrets can't be set from a browser.</p>
           <button class="btn primary" id="wfAutoStartBtn"><svg><use href="#i-spark"/></svg>Install &amp; auto-start</button>
         </div>
         <div class="setup-step">
           <b>1</b><div class="setup-body">
-            <strong>Install the workflow file</strong>
-            <span class="setup-status" id="wfStatus">not installed</span>
-            <p id="wfInstallDesc">Writes <code>.github/workflows/pixelproof.yml</code> to <code>${esc(branch)}</code> using your token.</p>
-            <button class="btn primary" id="wfInstallBtn">Install workflow file</button>
+            <strong>${upgrade ? "Upgrade" : "Install"} the workflow file</strong>
+            <span class="setup-status" id="wfStatus">${upgrade ? "outdated" : "not installed"}</span>
+            <p id="wfInstallDesc">${upgrade
+              ? `Replaces <code>.github/workflows/pixelproof.yml</code> on <code>${esc(branch)}</code> with the current version (adds manual dispatch).`
+              : `Writes <code>.github/workflows/pixelproof.yml</code> to <code>${esc(branch)}</code> using your token.`}</p>
+            <button class="btn primary" id="wfInstallBtn">${upgrade ? "Upgrade workflow file" : "Install workflow file"}</button>
           </div>
         </div>
         <div class="setup-step">
@@ -844,7 +864,7 @@
       } catch (error) {
         toast(`Check failed · ${error.message}`, "error");
       } finally {
-        if (installBtn.dataset.mode !== "check" && installBtn.dataset.mode !== "done") { installBtn.disabled = false; installBtn.textContent = "Install workflow file"; }
+        if (installBtn.dataset.mode !== "check" && installBtn.dataset.mode !== "done") { installBtn.disabled = false; installBtn.textContent = upgrade ? "Upgrade workflow file" : "Install workflow file"; }
       }
     }
 
@@ -864,10 +884,21 @@
         let bin = "";
         for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
         const content = btoa(bin);
+        // Overwriting an existing file requires its current sha; a fresh
+        // install (404) needs none. Fetch it once — the same sha is valid
+        // on the branch-rule fallback branch, cut from the same base ref.
+        let fileSha;
+        try {
+          const existing = await gh("GET", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`);
+          fileSha = existing && existing.sha;
+        } catch (err) {
+          if (!/HTTP 404/.test(String(err && err.message))) throw err;
+        }
         const putWorkflow = (targetBranch) => gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {
-          message: "Install PixelProof review workflow",
+          message: upgrade ? "Upgrade PixelProof review workflow" : "Install PixelProof review workflow",
           content,
           branch: targetBranch,
+          ...(fileSha ? { sha: fileSha } : {}),
         });
         try {
           await putWorkflow(branch);
@@ -906,14 +937,14 @@
         const status = $("#wfStatus");
         if (status) { status.textContent = "installed ✓"; status.classList.add("ok"); status.classList.remove("bad"); }
         installBtn.disabled = true;
-        installBtn.textContent = "Installed ✓";
-        toast("Workflow file installed");
+        installBtn.textContent = upgrade ? "Upgraded ✓" : "Installed ✓";
+        toast(upgrade ? "Workflow upgraded" : "Workflow file installed");
         void refreshSecrets(slug, secretsPage);
         return "installed";
       } catch (error) {
         installBtn.disabled = false;
         installBtn.dataset.mode = "";
-        installBtn.textContent = "Install workflow file";
+        installBtn.textContent = upgrade ? "Upgrade workflow file" : "Install workflow file";
         const status = $("#wfStatus");
         if (status) { status.textContent = "failed"; status.classList.add("bad"); }
         toast(`Install failed · ${error.message}`, "error");

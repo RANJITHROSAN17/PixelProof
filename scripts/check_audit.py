@@ -223,11 +223,24 @@ def _run_checks():
         page.wait_for_timeout(250)
         check("connect opens", page.is_visible("#connectModal"))
         page.keyboard.press("Escape")
-        with ctx.expect_page() as bell_pop:
-            page.click(".notification-btn")
-        bell_url = bell_pop.value.url
-        bell_pop.value.close()
-        check("bell opens real review on GitHub", "github.com" in bell_url and "pull" in bell_url, bell_url)
+        page.click(".notification-btn")
+        page.wait_for_selector("#notifPanel:not([hidden])", timeout=4000)
+        check("bell opens notification panel in place", page.is_visible("#notifPanel"))
+        notif = page.eval_on_selector_all(
+            ".notif-item", "els => els.map(e => ({href: e.href, text: e.innerText}))")
+        check("panel lists short-form review messages",
+              len(notif) >= 1 and all("github.com" in it["href"] for it in notif)
+              and "#" in notif[0]["text"], str(notif)[:160])
+        with ctx.expect_page() as notif_pop:
+            page.click(".notif-item")
+        notif_url = notif_pop.value.url
+        notif_pop.value.close()
+        check("clicking a message opens the GitHub PR",
+              "github.com" in notif_url and "pull" in notif_url, notif_url)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+        check("Escape closes the notification panel",
+              page.get_attribute("#notifPanel", "hidden") is not None)
         page.click(".mini-avatar")
         page.wait_for_timeout(300)
         check("avatar → connect modal", page.is_visible("#connectModal"))

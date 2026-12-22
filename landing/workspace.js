@@ -84,6 +84,86 @@
     return out;
   }
 
+  // ── notifications (short-form, bell dropdown) ───────────────────────
+  function notifData() {
+    const items = [];
+    const push = (it) => {
+      if (it && it.url && !items.some((x) => x.url === it.url)) items.push(it);
+    };
+    const r = ctx && ctx.review;
+    if (r && r.parsed) {
+      const cls = verdictClass(r.parsed.label);
+      const sentences = (r.parsed.summary || "").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+      push({
+        url: (r.comment && r.comment.url) || `https://github.com/${r.slug}/pull/${r.pr}`,
+        cls,
+        title: `${r.parsed.label} · ${(r.slug || "").split("/")[1]}#${r.pr}`,
+        line: (sentences[0] || "").slice(0, 140) || "Review posted on GitHub",
+        time: r.comment && r.comment.created_at ? timeAgo(r.comment.created_at) : "latest",
+        tag: ctx.source === "live" ? "LIVE" : "GITHUB",
+      });
+    }
+    try {
+      const lr = JSON.parse(localStorage.getItem("pixelproof.lastReview") || "null");
+      if (lr && lr.url) {
+        push({
+          url: lr.url,
+          cls: "pass",
+          title: "Live review completed",
+          line: lr.url.replace("https://github.com/", ""),
+          time: lr.completedAt ? timeAgo(lr.completedAt) : "",
+          tag: "LIVE",
+        });
+      }
+    } catch (_) { /* noop */ }
+    try {
+      const ds = JSON.parse(localStorage.getItem("pixelproof.decisions.v1") || "[]");
+      ds.slice(0, 5).forEach((d) => push({
+        url: d.url || `https://github.com/${d.slug}/pull/${d.pr}`,
+        cls: d.event === "approve" ? "pass" : d.event === "request" ? "fail" : "neutral",
+        title: `${String(d.event || "decision").replace("_", " ")} · ${d.slug}#${d.pr}`,
+        line: "Your decision was posted to GitHub",
+        time: d.at ? timeAgo(d.at) : "",
+        tag: "SENT",
+      }));
+    } catch (_) { /* noop */ }
+    return items.slice(0, 6);
+  }
+
+  function renderNotifications() {
+    const list = $("#notifList");
+    if (!list) return;
+    const items = notifData();
+    const count = $("#notifCount");
+    if (count) { count.hidden = !items.length; count.textContent = String(items.length); }
+    const dot = $(".notification-btn > i");
+    if (dot) dot.hidden = !items.length;
+    list.innerHTML = items.length
+      ? items.map((it) => `
+        <a class="notif-item ${esc(it.cls)}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" role="menuitem">
+          <span class="notif-icon"><svg><use href="#i-${it.cls === "pass" ? "check" : it.cls === "fail" ? "x" : "comment"}"/></svg></span>
+          <span class="notif-body"><strong>${esc(it.title)}</strong><small>${esc(it.line)}</small></span>
+          <span class="notif-meta"><b>${esc(it.tag)}</b>${it.time ? `<time>${esc(it.time)}</time>` : ""}</span>
+        </a>`).join("")
+      : `<p class="notif-empty">No notifications yet — run a review and the verdict will land here.</p>`;
+  }
+
+  function toggleNotif() {
+    const panel = $("#notifPanel");
+    if (!panel) return;
+    const show = panel.hidden;
+    panel.hidden = !show;
+    const bell = $(".notification-btn");
+    if (bell) bell.setAttribute("aria-expanded", String(show));
+  }
+
+  function closeNotif() {
+    const panel = $("#notifPanel");
+    if (panel) panel.hidden = true;
+    const bell = $(".notification-btn");
+    if (bell) bell.setAttribute("aria-expanded", "false");
+  }
+
   // ── header ─────────────────────────────────────────────────────────
   function renderHeader() {
     const { review, repo } = ctx;
@@ -91,7 +171,9 @@
     const cls = verdictClass(review.parsed.label);
     const [owner, name] = (review.slug || "").split("/");
     const kicker = $(".repo-kicker span");
-    if (kicker) kicker.textContent = `${owner} / ${name}`;
+    if (kicker) {
+      kicker.innerHTML = `<a href="https://github.com/${esc(review.slug || "")}" target="_blank" rel="noopener noreferrer" title="Open ${esc(owner)}/${esc(name)} on GitHub">${esc(owner)} / ${esc(name)}</a>`;
+    }
     const pub = $(".repo-kicker b");
     if (pub) pub.textContent = repo && repo.private ? "PRIVATE" : "PUBLIC";
 
@@ -99,7 +181,35 @@
     if (title) title.textContent = pm.title;
     document.title = `${pm.title} · PixelProof`;
     const num = $(".pr-number");
-    if (num) num.textContent = `#${pm.number}`;
+    if (num) {
+      num.innerHTML = pm.html_url
+        ? `<a href="${esc(pm.html_url)}" target="_blank" rel="noopener noreferrer" title="Open PR #${pm.number} on GitHub">#${pm.number} ↗</a>`
+        : `#${pm.number}`;
+    }
+
+    // verdict banner — the plain-language headline, above the metrics
+    const banner = $("#verdictBanner");
+    if (banner) {
+      const sentences = (review.parsed.summary || "").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+      const head = sentences[0] || review.parsed.label;
+      const verdictWord = {
+        pass: "Approved", fail: "Changes requested",
+        warn: "Needs attention", neutral: "Commented",
+      }[cls];
+      const commentUrl = (review.comment && review.comment.url) || pm.html_url || `https://github.com/${review.slug}/pull/${pm.number}`;
+      banner.hidden = false;
+      banner.className = `verdict-banner ${cls}`;
+      banner.innerHTML = `
+        <span class="vb-icon"><svg><use href="#i-${cls === "pass" ? "check" : cls === "fail" ? "x" : cls === "warn" ? "shield" : "comment"}"/></svg></span>
+        <div class="vb-body">
+          <strong>${esc(verdictWord)}</strong>
+          <p>${esc(head)}</p>
+        </div>
+        <div class="vb-side">
+          <span class="vb-repo">${esc(owner)}/${esc(name)} · <b>PR #${pm.number}</b></span>
+          <a href="${esc(commentUrl)}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a>
+        </div>`;
+    }
 
     const badge = $(".status-badge");
     if (badge) {
@@ -160,6 +270,7 @@
     const sevOrder = { high: 3, medium: 2, low: 1, note: 0 };
     const maxSev = p.issues.reduce((acc, i) => Math.max(acc, sevOrder[i.severity] ?? 0), -1);
     const riskLabel = !p.issues.length ? "Clean" : maxSev >= 3 ? "High" : maxSev === 2 ? "Medium" : "Low";
+    const highCount = p.issues.filter((i) => String(i.severity || "").toLowerCase() === "high").length;
 
     const visualValue = m.pct || "—";
     const visualHint = pct != null && thr != null
@@ -169,12 +280,16 @@
       ? (pct > thr ? `<span class="trend danger">+${m.pct}</span>` : `<span class="trend success">stable</span>`)
       : `<span class="trend neutral">measured</span>`;
 
+    // one source of truth: value and trend must never contradict
+    const testFail = (ts.failed != null && ts.failed > 0)
+      || /^\s*fail/i.test((p.tests || "").trim())
+      || (ts.failed == null && ts.passed == null && /\b(0|no)\s+tests?\s+passed/i.test(p.tests || ""));
     const testValue = ts.passed != null && ts.total != null ? `${ts.passed} / ${ts.total}`
-      : ts.passed != null ? `${ts.passed} passed`
-      : ts.failed ? `${ts.failed} failed`
+      : testFail ? "Failed"
       : p.tests ? "Passed" : "—";
-    const testHint = p.tests ? esc(p.tests.split(/[.·]/)[0].slice(0, 58)) : "no test section in review";
-    const testFail = ts.failed > 0 || /\bfail/i.test(p.tests || "");
+    const testsGreenButVisual = !testFail && pct != null && thr != null && pct > thr;
+    const testHint = (p.tests ? esc(p.tests.split(/[.·]/)[0].slice(0, 58)) : "no test section in review")
+      + (testsGreenButVisual ? " · layout checked separately" : "");
     const testTrend = testFail ? `<span class="trend danger">Failed</span>` : `<span class="trend success">Passed</span>`;
 
     $(".metric-grid").innerHTML = `
@@ -190,8 +305,8 @@
       </article>
       <article class="metric-card card">
         <div class="metric-icon ${riskLabel === "Clean" ? "success" : "warning"}"><svg><use href="#i-shield"/></svg></div>
-        <div><span>Review risk</span><strong>${riskLabel}</strong><small>${p.issues.length ? `${p.issues.length} issue${p.issues.length > 1 ? "s" : ""} raised` : "no blocking issues"}</small></div>
-        ${p.issues.length ? `<span class="trend warning">+${p.issues.length}</span>` : `<span class="trend success">clear</span>`}
+        <div><span>Issues found</span><strong>${p.issues.length}</strong><small>${p.issues.length ? `highest severity: ${esc(riskLabel)}${highCount ? ` · ${highCount} high` : ""}` : "nothing blocking this merge"}</small></div>
+        ${p.issues.length ? `<span class="trend warning">${esc(riskLabel)}</span>` : `<span class="trend success">Clear</span>`}
       </article>
       <article class="metric-card card">
         <div class="metric-icon cost"><svg><use href="#i-spark"/></svg></div>
@@ -730,11 +845,18 @@
     }
 
     const bell = $(".notification-btn");
-    if (bell) bell.onclick = () => {
-      const url = ctx.review.comment && ctx.review.comment.url;
-      if (url) window.open(url, "_blank", "noopener");
-      else toast("No review comment linked");
-    };
+    if (bell && !bell.dataset.notifBound) {
+      bell.dataset.notifBound = "1";
+      bell.onclick = (e) => { e.stopPropagation(); toggleNotif(); };
+      document.addEventListener("click", (e) => {
+        const panel = $("#notifPanel");
+        if (!panel || panel.hidden) return;
+        if (panel.contains(e.target) || bell.contains(e.target)) return;
+        closeNotif();
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeNotif(); });
+    }
+    if (bell) renderNotifications();
 
     const cmdRecent = $("#cmdRecent");
     if (cmdRecent) {

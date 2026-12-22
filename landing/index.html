@@ -143,7 +143,12 @@
             <svg><use href="#i-search"/></svg><span>Search or jump to…</span><kbd>⌘ K</kbd>
           </button>
           <span class="system-status"><i></i> GitHub status…</span>
-          <button class="icon-btn notification-btn" aria-label="Open latest review on GitHub"><svg><use href="#i-bell"/></svg><i></i></button>
+          <button class="icon-btn notification-btn" aria-label="Review notifications" aria-haspopup="true" aria-expanded="false"><svg><use href="#i-bell"/></svg><i></i></button>
+          <div class="notif-panel" id="notifPanel" role="menu" aria-label="Review notifications" hidden>
+            <header><strong>Notifications</strong><span class="notif-count" id="notifCount" hidden></span></header>
+            <div class="notif-list" id="notifList"><p class="notif-empty">No notifications yet — run a review and the verdict will land here.</p></div>
+            <footer><a href="https://github.com/notifications" target="_blank" rel="noopener noreferrer">GitHub notifications ↗</a><span>click a message to open it</span></footer>
+          </div>
           <button class="mini-avatar" id="miniAvatar" aria-label="GitHub connection">RR</button>
         </div>
       </header>
@@ -170,6 +175,8 @@
             <button class="btn primary" id="rerunBtn"><svg><use href="#i-refresh"/></svg><span>Re-run review</span></button>
           </div>
         </section>
+
+        <section class="verdict-banner" id="verdictBanner" aria-label="Review verdict at a glance" hidden></section>
 
         <section class="metric-grid" aria-label="Review metrics"></section>
 

@@ -585,6 +585,30 @@ def run():
             page.unroute("https://github.com/login/oauth/access_token")
             page.unroute("https://github.com/login/device/code")
 
+            # ---- Test P: notification bell shows short-form messages ----
+            page.evaluate("__proofShowView('Repositories')")
+            url_before = page.url
+            page.click(".notification-btn")
+            page.wait_for_selector("#notifPanel:not([hidden])", timeout=5000)
+            check("P1 bell opens notification panel without leaving the page",
+                  page.url == url_before and page.is_visible("#notifList"))
+            p_items = page.eval_on_selector_all(
+                ".notif-item",
+                "els => els.map(e => ({href: e.href, text: e.innerText}))")
+            check("P2 panel lists short-form review messages with repo#PR",
+                  len(p_items) >= 1
+                  and all("github.com" in it["href"] for it in p_items)
+                  and "#" in p_items[0]["text"], str(p_items)[:160])
+            with page.expect_popup() as p_pop:
+                page.click(".notif-item")
+            p_url = p_pop.value.url
+            p_pop.value.close()
+            check("P3 clicking a message opens GitHub", "github.com" in p_url, p_url)
+            page.mouse.click(12, 420)
+            page.wait_for_timeout(250)
+            check("P4 panel closes on outside click",
+                  page.get_attribute("#notifPanel", "hidden") is not None)
+
             browser.close()
     finally:
         server.terminate()

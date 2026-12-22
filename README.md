@@ -179,8 +179,8 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 ```bash
 pytest                                # 95 offline tests (pdiff, executors, prompt, viewer, notify, status, advisories, capture+a11y, ssh executor, proofbench, e2e)
 python scripts/check_views.py         # landing views       53 checks
-python scripts/check_ui.py            # landing UI flows    70 checks
-python scripts/check_audit.py         # full option audit   45 checks
+python scripts/check_ui.py            # landing UI flows    74 checks
+python scripts/check_audit.py         # full option audit   48 checks
 ruff check --select E9,F63,F7,F82 src tests scripts   # real errors only
 python eval/gen_fixtures.py           # build ProofBench synthetic cases
 python eval/run.py --measure          # offline pre-filter metrics (no key needed)
@@ -209,9 +209,9 @@ honestly and the token path keeps working — no dead ends.
 | Check | Result |
 |---|---|
 | Unit + integration suite (`pytest`) | **95/95 passed** (zero network) |
-| Product UI, mocked GitHub (Playwright) | **70/70** — connect (PAT + OAuth device flow), dispatch, parse, post, wizard, fix cards, background runs, exports, picker, laptop-width layout |
+| Product UI, mocked GitHub (Playwright) | **74/74** — connect (PAT + OAuth device flow), notifications bell, dispatch, parse, post, wizard, fix cards, background runs, exports, picker, laptop-width layout |
 | Workspace views | **53/53** |
-| Deployed Pages audit (live site) | **45/45** — nav, repos, metrics, evidence viewer, integrations, zero console errors |
+| Deployed Pages audit (live site) | **48/48** — nav, repos, metrics, evidence viewer, integrations, notification bell, zero console errors |
 | ProofBench measure stage (offline) | **precision 100% · recall 100%** (tp=3 fp=0 tn=2 fn=0) |
 | Full pipeline e2e (mocked model) | tests green on broken branch → 1 pair above floor (18.25%), 1 filtered → `request_changes` |
 | **Live showcase** (real GitHub Actions) | **22/22 runs green**, reviews auto-posted on 5 PRs, ≈$0.001–0.009 per run |

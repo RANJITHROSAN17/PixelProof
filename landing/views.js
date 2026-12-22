@@ -39,6 +39,16 @@
     return '<span class="src-tag">GITHUB</span>';
   }
 
+  function relTime(iso) {
+    if (!iso) return "";
+    const s = (Date.now() - Date.parse(iso)) / 1000;
+    if (!isFinite(s) || s < 0) return "";
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    return `${Math.floor(s / 86400)}d ago`;
+  }
+
   // ── Overview ─────────────────────────────────────────────────────
   async function renderOverview() {
     const grid = $("#overviewGrid");
@@ -51,13 +61,26 @@
       const p = r.parsed;
       const m = p.metrics || {};
       const cls = /approve|clean|looks good/i.test(p.label) ? "pass" : /block|request/i.test(p.label) ? "fail" : "neutral";
+      const verdictWord = { pass: "Approved", fail: "Changes requested", warn: "Needs attention", neutral: "Reviewed" }[cls] || p.label;
+      const sentences = (p.summary || "").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+      const head = sentences[0] || p.label;
+      const commentUrl = (r.comment && r.comment.url) || `https://github.com/${r.slug}/pull/${r.pr}`;
+      const posted = r.comment && r.comment.created_at ? relTime(r.comment.created_at) : "";
       const signals = [p.pairs.length, p.tests, p.issues.some((i) => i.file), /advisor|cve/i.test(p.summary + p.costLine)].filter(Boolean).length;
       const cards = [
-        `<div class="ov-card live">
-          <div class="ov-label">Latest review ${srcTag(ctx.source)}</div>
-          <div class="ov-value sm">${esc(p.label)} · ${esc(r.slug.split("/")[1])}#${r.pr}</div>
-          <div class="ov-hint">Posted by ${esc(r.comment.user || "github-actions[bot]")} ·
-            <a href="${esc(r.comment.url || "#")}" target="_blank" rel="noopener">open on GitHub ↗</a></div>
+        `<div class="ov-card ov-hero ${cls}">
+          <div class="ov-hero-top">
+            <span class="ov-verdict ${cls}">${esc(verdictWord)}</span>
+            ${srcTag(ctx.source)}
+            ${posted ? `<time>${esc(posted)}</time>` : ""}
+          </div>
+          <div class="ov-hero-title">${esc(p.label)} <span>· ${esc(r.slug.split("/")[1])}#${r.pr}</span></div>
+          <p class="ov-hero-summary">${esc(head)}</p>
+          <div class="ov-actions">
+            <a class="btn primary" href="${esc(commentUrl)}" target="_blank" rel="noopener noreferrer">Open review on GitHub ↗</a>
+            <button type="button" class="btn secondary" data-open-review>Run a review</button>
+            <a class="btn secondary" href="https://github.com/${esc(r.slug)}/actions" target="_blank" rel="noopener noreferrer">Pipeline ↗</a>
+          </div>
         </div>`,
         `<div class="ov-card live">
           <div class="ov-label">Run cost ${srcTag(ctx.source)}</div>
@@ -80,10 +103,14 @@
           <div class="ov-hint">${r.run ? `latest run #${r.run.run_number} · ${esc(r.run.conclusion || r.run.status)}` : "workflow runs on the showcase repo"}
             · <a href="https://github.com/${esc(r.slug)}/actions" target="_blank" rel="noopener">Actions ↗</a></div>
         </div>`,
-        `<div class="ov-card ov-card-action" data-open-review role="button" tabindex="0">
-          <div class="ov-label">Run a review</div>
-          <div class="ov-value sm">Any public pull request</div>
-          <div class="ov-hint">The pipeline dispatches on GitHub Actions and the bot posts the review. <b>Open the runner →</b></div>
+        `<div class="ov-card ov-steps">
+          <div class="ov-label">How it works</div>
+          <ol class="ov-steps-list">
+            <li><b>1</b> Pick any public pull request → dispatch on GitHub Actions</li>
+            <li><b>2</b> Install · test · screenshot every route before &amp; after</li>
+            <li><b>3</b> Nemotron reviews with measured evidence, posts to the PR</li>
+          </ol>
+          <div class="ov-hint">Every claim cites a diff line, a test result, or a measured pixel change. <b data-open-review role="button" tabindex="0">Open the runner →</b></div>
         </div>`,
       ];
       grid.innerHTML = cards.join("");

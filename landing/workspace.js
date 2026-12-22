@@ -395,6 +395,14 @@
       return `<button class="${i === stageIdx ? "active" : ""}" data-viewport-idx="${i}"><svg><use href="#${icon}"/></svg>${esc(vp)}</button>`;
     }).join("");
     const badge = pct != null ? `${pct}% changed` : "measured";
+    // Threshold meter: where this pair sits against the regression line.
+    const thr = thresholdOf((p.costLine || "") + " " + p.issues.map((i) => i.evidence).join(" "));
+    const meterHtml = pct != null
+      ? `<span class="diff-meter" id="diffMeter" title="${thr != null ? `Regression threshold ${thr}%` : "Measured pixel change"}">
+          <span class="meter-track"><i class="meter-fill${thr != null && pct > thr ? " over" : ""}" id="diffMeterFill" style="width:${Math.min(100, pct)}%"></i>${thr != null ? `<i class="meter-mark" id="diffMeterMark" style="left:${Math.min(100, thr)}%"></i>` : ""}</span>
+          <span class="meter-label" id="diffMeterLabel">${thr != null ? `${pct}% / ${thr}% line` : `${pct}% changed`}</span>
+        </span>`
+      : "";
     return `
       <div class="visual-card">
         <div class="visual-toolbar">
@@ -629,6 +637,16 @@
       if (changed) changed.textContent = pct != null ? `${pct}%` : "—";
       const total = $("#totalPixels");
       if (total) total.textContent = bboxOf(pair.stats) || "measured";
+      const thr = thresholdOf((p.costLine || "") + " " + p.issues.map((i) => i.evidence).join(" "));
+      const fill = $("#diffMeterFill");
+      if (fill && pct != null) {
+        fill.style.width = `${Math.min(100, pct)}%`;
+        fill.classList.toggle("over", thr != null && pct > thr);
+      }
+      const mark = $("#diffMeterMark");
+      if (mark && thr != null) mark.style.left = `${Math.min(100, thr)}%`;
+      const meterLabel = $("#diffMeterLabel");
+      if (meterLabel && pct != null) meterLabel.textContent = thr != null ? `${pct}% / ${thr}% line` : `${pct}% changed`;
       $$("[data-viewport-idx]").forEach((b) => b.classList.toggle("active", Number(b.dataset.viewportIdx) === idx));
       updateLightbox();
       toast(`${viewportOf(pair, idx)} · ${pair.stats || "pair loaded"}`);

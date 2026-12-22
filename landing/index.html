@@ -4,7 +4,18 @@
   <meta charset="utf-8" />
   <meta name="proof-client-id" content="" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="theme-color" content="#f3f5f8" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    /* No-flash theme: stored choice wins, else the OS preference. */
+    (function () {
+      try {
+        var t = localStorage.getItem("pixelproof.theme");
+        if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (_) { document.documentElement.dataset.theme = "light"; }
+    })();
+  </script>
   <meta name="description" content="PixelProof — the pull request reviewer that runs your code and sees it. It installs, tests, boots and screenshots every PR, measures pixel diffs, and reviews with NVIDIA Nemotron 3.5 Super VL on Nebius Token Factory." />
   <title>PixelProof — evidence-grounded PR reviews</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -64,6 +75,8 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 3.2 2.3c-.8.3-.9.9-.9 1.7M12 17h.01"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -143,6 +156,7 @@
             <svg><use href="#i-search"/></svg><span>Search or jump to…</span><kbd>⌘ K</kbd>
           </button>
           <span class="system-status"><i></i> GitHub status…</span>
+          <button class="icon-btn" id="themeBtn" aria-label="Switch to dark theme" aria-pressed="false" title="Theme: follow system"><svg><use href="#i-moon"/></svg></button>
           <button class="icon-btn notification-btn" aria-label="Review notifications" aria-haspopup="true" aria-expanded="false"><svg><use href="#i-bell"/></svg><i></i></button>
           <div class="notif-panel" id="notifPanel" role="menu" aria-label="Review notifications" hidden>
             <header><strong>Notifications</strong><span class="notif-count" id="notifCount" hidden></span></header>
@@ -291,6 +305,17 @@
         </header>
         <div class="integ-grid" id="integGrid"></div>
       </section>
+
+      <footer class="page-footer">
+        <span class="foot-brand"><span class="brand-mark tiny" aria-hidden="true"><i></i><i></i><i></i><i></i></span>PixelProof</span>
+        <nav aria-label="Footer">
+          <a href="https://github.com/RANJITHROSAN17/PixelProof" target="_blank" rel="noopener noreferrer">Source</a>
+          <a href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/.github/workflows/proof.yml" target="_blank" rel="noopener noreferrer">Workflow</a>
+          <a href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+          <a href="https://github.com/RANJITHROSAN17/PixelProof/blob/main/docs/proofbench.md" target="_blank" rel="noopener noreferrer">ProofBench</a>
+        </nav>
+        <span class="foot-note">Evidence over opinion · MPL-2.0 · Data fetched live from api.github.com</span>
+      </footer>
     </main>
   </div>
 

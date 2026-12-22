@@ -437,6 +437,7 @@
         <footer class="visual-footer">
           <span><i class="pixel-red"></i><strong id="changedPixels">${esc(pct != null ? pct + "%" : "—")}</strong> changed</span>
           <span><i class="pixel-gray"></i><strong id="totalPixels">${esc(bboxOf(pair.stats) || "measured")}</strong></span>
+          ${meterHtml}
           <button id="copyEvidence"><svg><use href="#i-copy"/></svg>Copy evidence link</button>
         </footer>
       </div>`;

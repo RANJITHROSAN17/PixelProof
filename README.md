@@ -179,7 +179,7 @@ No file? PixelProof guesses from `package.json` / `pyproject.toml`. No `dev` com
 ```bash
 pytest                                # 95 offline tests (pdiff, executors, prompt, viewer, notify, status, advisories, capture+a11y, ssh executor, proofbench, e2e)
 python scripts/check_views.py         # landing views       53 checks
-python scripts/check_ui.py            # landing UI flows    75 checks
+python scripts/check_ui.py            # landing UI flows    80 checks
 python scripts/check_audit.py         # full option audit   48 checks
 ruff check --select E9,F63,F7,F82 src tests scripts   # real errors only
 python eval/gen_fixtures.py           # build ProofBench synthetic cases
@@ -209,7 +209,7 @@ honestly and the token path keeps working — no dead ends.
 | Check | Result |
 |---|---|
 | Unit + integration suite (`pytest`) | **95/95 passed** (zero network) |
-| Product UI, mocked GitHub (Playwright) | **75/75** — connect (PAT + OAuth device flow), notifications bell, dispatch, parse, post, wizard, fix cards, background runs, exports, picker, laptop-width layout |
+| Product UI, mocked GitHub (Playwright) | **80/80** — connect (PAT + OAuth device flow), notifications bell, dispatch, parse, post, wizard, fix cards, background runs, exports, picker, laptop-width layout |
 | Workspace views | **53/53** |
 | Deployed Pages audit (live site) | **48/48** — nav, repos, metrics, evidence viewer, integrations, notification bell, zero console errors |
 | ProofBench measure stage (offline) | **precision 100% · recall 100%** (tp=3 fp=0 tn=2 fn=0) |

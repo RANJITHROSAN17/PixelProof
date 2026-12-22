@@ -12,7 +12,7 @@ pip install -e ".[dev]"
 playwright install chromium
 pytest                      # 95 tests, fully offline (incl. mocked-model e2e)
 python scripts/check_views.py  # landing views       53 checks
-python scripts/check_ui.py     # landing UI flows    75 checks
+python scripts/check_ui.py     # landing UI flows    80 checks
 python scripts/check_audit.py  # full option audit   48 checks
 ruff check --select E9,F63,F7,F82 src tests scripts  # real errors only
 python scripts/e2e_mock.py ../proof-demo-app   # full pipeline, model mocked

@@ -41,7 +41,9 @@ def run():
             page = ctx.new_page()
 
             state = {"polls": 0, "posted": [], "dispatched": 0, "token_seen": None,
-                     "fail_mode": False, "installed": None, "installed_b64": None}
+                     "fail_mode": False, "installed": None, "installed_b64": None,
+                     "installed_branch": None, "branch_created": None,
+                     "pr_created": None, "pr_count": 0}
 
             def handle(route, request):
                 url = request.url
@@ -97,6 +99,39 @@ def run():
                     ok([{"number": 7, "title": "Add healthcheck endpoint",
                          "html_url": "https://github.com/tester/demo/pull/7",
                          "user": {"login": "tester"}, "draft": False}])
+                elif method == "GET" and path == "/repos/tester/rules-repo":
+                    ok({"default_branch": "main"})
+                elif "/tester/rules-repo/" in path and method == "GET" and path.endswith("/actions/workflows"):
+                    ok({"total_count": 0, "workflows": []})
+                elif "/tester/rules-repo/" in path and method == "GET" and path.endswith("/actions/secrets"):
+                    ok({"secrets": []})
+                elif "/tester/rules-repo/" in path and method == "PUT" and "/contents/" in path:
+                    body = json.loads(request.post_data or "{}")
+                    if body.get("branch") == "main":
+                        ok({"message": "Repository rule violations found Changes must be made "
+                                      "through a pull request. 4 of 4 required status checks are expected.",
+                            "documentation_url": "https://docs.github.com/rest"}, 409)
+                    else:
+                        state["installed"] = path
+                        state["installed_b64"] = body.get("content")
+                        state["installed_branch"] = body.get("branch")
+                        ok({"content": {"sha": "abc123"}}, 201)
+                elif "/tester/rules-repo/" in path and method == "GET" and "/git/ref/" in path:
+                    ok({"ref": "refs/heads/main", "object": {"type": "commit", "sha": "baseSHA1234"}})
+                elif "/tester/rules-repo/" in path and method == "POST" and path.endswith("/git/refs"):
+                    state["branch_created"] = json.loads(request.post_data or "{}").get("ref")
+                    ok({"ref": state["branch_created"], "object": {"sha": "baseSHA1234"}}, 201)
+                elif "/tester/rules-repo/" in path and method == "POST" and path.endswith("/pulls"):
+                    state["pr_created"] = json.loads(request.post_data or "{}")
+                    state["pr_count"] += 1
+                    ok({"number": 12, "html_url": "https://github.com/tester/rules-repo/pull/12",
+                        "head": {"ref": state.get("installed_branch") or "pixelproof-install"},
+                        "base": {"ref": "main"}}, 201)
+                elif "/tester/rules-repo/" in path and method == "GET" and "/pulls?" in path:
+                    ok([{"number": 12,
+                         "html_url": "https://github.com/tester/rules-repo/pull/12",
+                         "head": {"ref": state.get("installed_branch") or "pixelproof-install"}}]
+                       if state.get("pr_created") else [])
                 elif method == "GET" and "/actions/workflows?" in path or (method == "GET" and path.endswith("/actions/workflows")):
                     ok({"total_count": 1, "workflows": [{
                         "id": 77, "name": "PixelProof review",
@@ -323,6 +358,31 @@ def run():
                   "\u2014" in decoded and "\u23ed" in decoded, decoded[:80])
             check("E8 install status green", "\u2713" in page.inner_text("#wfStatus"),
                   page.inner_text("#wfStatus"))
+
+            # ---- Test E (rules repo): direct push forbidden → branch + PR fallback ----
+            reopen()
+            page.fill("#prUrl", "https://github.com/tester/rules-repo/pull/5")
+            page.click("#reviewForm button[type=submit]")
+            page.wait_for_selector("#setupWizard", state="visible", timeout=5000)
+            page.click("#wfInstallBtn")
+            page.wait_for_function(
+                "document.getElementById('wfStatus').textContent.includes('\\u2713')", timeout=6000)
+            check("E9 409 rules → install branch created from main",
+                  str(state.get("branch_created") or "").startswith("refs/heads/pixelproof-install"),
+                  str(state.get("branch_created")))
+            pr = state.get("pr_created")
+            check("E10 workflow committed on branch + PR targets main",
+                  str(state.get("installed_branch") or "").startswith("pixelproof-install")
+                  and isinstance(pr, dict) and pr.get("base") == "main",
+                  f"branch={state.get('installed_branch')} pr={pr}")
+            st = page.inner_text("#wfStatus")
+            check("E11 wizard status shows PR opened", "PR" in st and "12" in st, st)
+            href = page.get_attribute("#wfPrLink", "href") if page.is_visible("#wfPrLink") else ""
+            check("E12 open-PR link rendered", "pull/12" in (href or ""), str(href))
+            page.click("#wfInstallBtn")
+            page.wait_for_timeout(900)
+            check("E13 re-install reuses open PR (no duplicate)",
+                  state.get("pr_count") == 1, str(state.get("pr_count")))
 
             # ---- Test F: failed run → concrete fix card ----
             state["fail_mode"] = True

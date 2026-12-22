@@ -684,7 +684,7 @@
             <button class="btn primary" id="setupRecheckBtn">Re-check & start review</button>
           </div>
         </div>
-        <p class="setup-note">Installing needs a token with <em>Contents: write</em>; secrets need <em>admin</em>.
+        <p class="setup-note">Installing needs a token with <em>Contents: write</em> (plus <em>Pull requests: write</em> when your repo requires PRs); secrets need <em>admin</em>.
           <a href="${esc(secretsPage)}" target="_blank" rel="noopener">Open secrets page ↗</a></p>
       </div>`);
 
@@ -693,6 +693,30 @@
       if (!token.get()) { openConnect(); return; }
       installBtn.disabled = true;
       installBtn.textContent = "Installing…";
+      const showPr = (pr) => {
+        const status = $("#wfStatus");
+        status.textContent = `PR #${pr.number} opened ✓`;
+        status.classList.add("ok");
+        status.classList.remove("bad");
+        let link = $("#wfPrLink");
+        if (!link) {
+          link = document.createElement("a");
+          link.id = "wfPrLink";
+          link.className = "btn secondary";
+          link.target = "_blank";
+          link.rel = "noopener";
+          installBtn.insertAdjacentElement("afterend", link);
+        }
+        link.href = pr.html_url;
+        link.textContent = `Open PR #${pr.number} ↗`;
+        installBtn.disabled = false;
+        installBtn.textContent = "Check install PR";
+        toast(`Your repo rules require a PR — opened #${pr.number}. Merge it, then re-check.`, null, {
+          label: `Open PR #${pr.number} ↗`,
+          onClick: () => window.open(pr.html_url, "_blank", "noopener"),
+        });
+        void refreshSecrets(slug, secretsPage);
+      };
       try {
         const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml", { signal: AbortSignal.timeout(15_000) });
         if (!res.ok) throw new Error(`couldn't fetch proof.yml (${res.status})`);
@@ -702,11 +726,43 @@
         let bin = "";
         for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
         const content = btoa(bin);
-        await gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {
+        const putWorkflow = (targetBranch) => gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {
           message: "Install PixelProof review workflow",
           content,
-          branch,
+          branch: targetBranch,
         });
+        try {
+          await putWorkflow(branch);
+        } catch (err) {
+          if (!String(err && err.message).includes("HTTP 409")) throw err;
+          // Branch rules forbid direct pushes → commit to a branch and open a PR.
+          let open = null;
+          try {
+            const prs = await gh("GET", `/repos/${slug}/pulls?state=open&per_page=100`);
+            open = (Array.isArray(prs) ? prs : []).find(
+              (pr) => pr.head && typeof pr.head.ref === "string" && pr.head.ref.startsWith("pixelproof-install")
+            );
+          } catch (_) { /* listing failed — try creating fresh */ }
+          if (open) { showPr(open); return; }
+          const ref = await gh("GET", `/repos/${slug}/git/ref/heads/${branch}`);
+          const sha = ref && ref.object && ref.object.sha;
+          if (!sha) throw new Error("couldn't read the base branch ref");
+          const head = `pixelproof-install-${Date.now().toString(36)}`;
+          try {
+            await gh("POST", `/repos/${slug}/git/refs`, { ref: `refs/heads/${head}`, sha });
+          } catch (refErr) {
+            if (!String(refErr && refErr.message).includes("already exists")) throw refErr;
+          }
+          await putWorkflow(head);
+          const pr = await gh("POST", `/repos/${slug}/pulls`, {
+            title: "Install PixelProof review workflow",
+            head,
+            base: branch,
+            body: "Adds `.github/workflows/pixelproof.yml` (installed by PixelProof setup). Merge this PR to activate evidence-grounded reviews.",
+          });
+          showPr(pr);
+          return;
+        }
         $("#wfStatus").textContent = "installed ✓";
         $("#wfStatus").classList.add("ok");
         toast("Workflow file installed");
@@ -733,7 +789,7 @@
           (w) => w.state === "active" && /pixelproof/i.test(`${w.path} ${w.name}`)
         );
         if (!wf) {
-          toast("Workflow still missing — complete step 1", "error");
+          toast($("#wfPrLink") ? "Merge the install PR first, then re-check" : "Workflow still missing — complete step 1", "error");
           recheck.disabled = false;
           recheck.textContent = "Re-check & start review";
           return;

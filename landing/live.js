@@ -24,6 +24,7 @@
     chipMode: null,
     sessionRuns: new Set(),
     setupPoll: null,
+    startSeq: 0,
     sessionCost: 0,
   };
   const DECISIONS_KEY = "pixelproof.decisions.v1";
@@ -340,7 +341,7 @@
   }
 
   function parsePrUrl(value) {
-    const match = String(value).trim().match(/^https?:\/\/github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/i);
+    const match = String(value).trim().match(/^https?:\/\/(?:www\.)?github\.com\/([^/\s]+)\/([^/\s]+)\/pull\/(\d+)/i);
     if (!match) return null;
     return { owner: match[1], repo: match[2].replace(/\.git$/i, ""), pr: Number(match[3]) };
   }
@@ -460,18 +461,46 @@
     if (state.poll) { window.clearInterval(state.poll); state.poll = null; }
   }
 
+  function stopSetupPoll() {
+    if (state.setupPoll) { window.clearInterval(state.setupPoll); state.setupPoll = null; }
+  }
+
+  // Retry card for failures that happen *after* a run has finished
+  // (timeout, review fetch) — the run itself isn't the problem.
+  function insertRetryCard({ title, lines, logUrl, prUrl }) {
+    const copy = $("#progressCopy");
+    if (!copy) return;
+    copy.insertAdjacentHTML("afterend", `
+      <div class="fix-card">
+        <h4>${esc(title)}</h4>
+        <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+        <div class="fix-actions">
+          ${logUrl ? `<a class="btn secondary" href="${esc(logUrl)}" target="_blank" rel="noopener">Open Actions log ↗</a>` : ""}
+          ${prUrl ? `<a class="btn secondary" href="${esc(prUrl)}" target="_blank" rel="noopener">Open PR ↗</a>` : ""}
+          <button class="btn primary" id="retryRunBtn">Re-run review</button>
+        </div>
+      </div>`);
+    const btn = $("#retryRunBtn");
+    if (btn) btn.addEventListener("click", () => startFromUrl());
+  }
+
   function startFromUrl() {
+    const target = parsePrUrl($("#prUrl").value);
+    if (!target) { toast("Enter a pull request URL like https://github.com/owner/repo/pull/12", "error"); return; }
     if (!token.get()) {
       state.pendingStart = startFromUrl;
       openConnect();
       return;
     }
-    const target = parsePrUrl($("#prUrl").value);
-    if (!target) { toast("Enter a pull request URL like https://github.com/owner/repo/pull/12", "error"); return; }
+    // A newer submission supersedes any in-flight one: runReview checks
+    // its sequence after every await, so a stale call never dispatches.
+    const seq = ++state.startSeq;
     stopPolling();
+    stopSetupPoll();
     setRunChip(null);
     state.run = null;
     state.review = null;
+    state.pollErrors = 0;
     state.lastFailedStep = "";
     // drop any cards left by a previous run in this session
     $$(".setup-wizard, .fix-card", runProgress).forEach((node) => node.remove());
@@ -481,22 +510,42 @@
     showPhase("run");
     setSteps([{ label: "Connecting to GitHub", state: "active" }]);
     setProgress("Checking the PixelProof workflow on this repository…", 12);
-    void runReview(target);
+    void runReview(target, seq);
   }
 
-  async function runReview(target) {
+  async function runReview(target, seq) {
     const { owner, repo, pr } = target;
     const slug = `${owner}/${repo}`;
+    const stale = () => seq !== state.startSeq;
     try {
       const repoMeta = await gh("GET", `/repos/${slug}`);
+      if (stale()) return;
       state.repoMeta = repoMeta;
+      // Validate the PR itself before dispatching a doomed run.
+      let prMeta = null;
+      try {
+        prMeta = await gh("GET", `/repos/${slug}/pulls/${pr}`);
+      } catch (prError) {
+        if (stale()) return;
+        if (/HTTP 404/.test(prError.message)) {
+          setSteps([{ label: `PR #${pr} not found in ${slug}`, state: "error" }]);
+          setProgress(`No pull request #${pr} exists in ${slug} — check the number and try again.`, 100);
+          toast(`PR #${pr} not found in ${slug}`, "error");
+          return;
+        }
+        throw prError;
+      }
+      if (stale()) return;
+      const closed = !!(prMeta && prMeta.state !== "open");
       setSteps([
         { label: `Repository ${slug}`, state: "done" },
+        { label: `PR #${pr}${closed ? " (closed)" : ""}`, state: "done", hint: closed ? "reviewing a closed PR" : "" },
         { label: "Locating PixelProof workflow", state: "active" },
       ]);
       setProgress(`Default branch ${repoMeta.default_branch} · looking for the workflow…`, 24);
 
       const workflows = await gh("GET", `/repos/${slug}/actions/workflows`);
+      if (stale()) return;
       const workflow = (workflows.workflows || []).find(
         (wf) => wf.state === "active" && /pixelproof/i.test(`${wf.path} ${wf.name}`)
       );
@@ -516,11 +565,13 @@
         { label: `Dispatching review of PR #${pr}`, state: "active" },
       ]);
       setProgress(`Queueing a live pipeline run for ${slug}#${pr}…`, 38);
+      if (stale()) return;
       const dispatchedAt = Date.now();
       await gh("POST", `/repos/${slug}/actions/workflows/${workflow.id}/dispatches`, {
         ref: repoMeta.default_branch,
         inputs: { pr: String(pr) },
       });
+      if (stale()) return;
 
       setSteps([
         { label: `Repository ${slug}`, state: "done" },
@@ -534,30 +585,63 @@
 
       const deadline = Date.now() + 15 * 60 * 1000;
       state.poll = window.setInterval(async () => {
+        if (stale()) { stopPolling(); return; }
         try {
           if (Date.now() > deadline) {
             stopPolling();
+            setRunChip(null);
+            setSteps([{ label: "Timed out waiting for the run", state: "error" }]);
             setProgress("Timed out waiting for the run — open the Actions tab to check.", 100);
+            insertRetryCard({
+              title: "Still waiting after 15 minutes",
+              lines: [
+                "The run may be queued behind a busy runner, or it never started.",
+                "Check the Actions tab, then re-run — dispatching again is safe.",
+              ],
+              prUrl: `https://github.com/${slug}/pull/${pr}`,
+            });
             toast("Timed out waiting for the run", "error");
             return;
           }
           const runs = await gh("GET", `/repos/${slug}/actions/runs?per_page=15`);
+          if (stale()) return;
           state.pollErrors = 0;
-          const run = (runs.workflow_runs || []).find(
-            (r) =>
+          // Newest match wins — never attach to a run from an earlier dispatch.
+          const run = (runs.workflow_runs || [])
+            .filter((r) =>
               r.path === workflow.path &&
               ["workflow_dispatch", "repository_dispatch"].includes(r.event) &&
-              Date.parse(r.created_at) >= dispatchedAt - 20000
-          );
+              Date.parse(r.created_at) >= dispatchedAt - 20000)
+            .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
           if (!run) return;
           state.run = run;
-          await renderRunProgress(slug, run);
+          // Progress display is best-effort: a jobs hiccup must not kill the poll.
+          try { await renderRunProgress(slug, run); } catch (_) { /* keep polling */ }
           if (run.status === "completed") {
             stopPolling();
-            if (run.conclusion === "success") await loadReview(slug, pr, run);
-            else await failRun(slug, run);
+            try {
+              if (run.conclusion === "success") await loadReview(slug, pr, run);
+              else await failRun(slug, run);
+            } catch (loadError) {
+              // The run finished; only fetching its outcome failed.
+              if (stale()) return;
+              setRunChip(null);
+              setSteps([{ label: "Run finished but the review couldn't be loaded", state: "error" }]);
+              setProgress(`Run finished, but reading the review failed · ${loadError.message}`, 100);
+              insertRetryCard({
+                title: "The run finished but the review didn't load",
+                lines: [
+                  "The pipeline ran — only fetching the posted review failed (usually a transient API hiccup).",
+                  "Re-run to fetch again, or open the PR to see the review directly.",
+                ],
+                logUrl: run.html_url,
+                prUrl: `https://github.com/${slug}/pull/${pr}`,
+              });
+              toast(`Review fetch failed · ${loadError.message}`, "error");
+            }
           }
         } catch (error) {
+          if (stale()) return;
           state.pollErrors += 1;
           if (state.pollErrors <= 3 && Date.now() <= deadline) {
             setProgress(`Connection hiccup — retrying (${state.pollErrors}/3) · ${error.message}`, 60);
@@ -570,6 +654,7 @@
         }
       }, 3000);
     } catch (error) {
+      if (stale()) return;
       setRunChip(null);
       setSteps([{ label: "Launch failed", state: "error" }]);
       setProgress(error.message, 100);
@@ -588,7 +673,7 @@
     if (run.status === "queued") steps.push({ label: "Runner queued", state: "active" });
     if (job) {
       for (const step of job.steps || []) {
-        const stepState = step.conclusion === "success" ? "done" : step.conclusion ? "error" : "active";
+        const stepState = step.conclusion === "success" ? "done" : step.conclusion === "failure" ? "error" : "active";
         steps.push({ label: step.name, state: stepState });
       }
     } else {
@@ -841,9 +926,6 @@
     // Poll for the workflow to land (merge the install PR), then dispatch
     // automatically. The one thing the browser cannot do — setting
     // NEBIUS_API_KEY — pauses here with a clear pointer instead.
-    function stopSetupPoll() {
-      if (state.setupPoll) { window.clearInterval(state.setupPoll); state.setupPoll = null; }
-    }
     async function workflowReady() {
       const workflows = await gh("GET", `/repos/${slug}/actions/workflows`);
       const wf = (workflows.workflows || []).find((w) => w.state === "active" && /pixelproof/i.test(`${w.path} ${w.name}`));
@@ -896,7 +978,8 @@
         autoStartBtn.textContent = "Waiting for install…";
         stopSetupPoll(); // reset so waitForWorkflow checks right away
         waitForWorkflow();
-      } else if (outcome === "failed") {
+      } else {
+        // "failed" or "busy" (a manual install is already in flight)
         autoStartBtn.disabled = false;
         autoStartBtn.textContent = "Install & auto-start";
       }
@@ -987,10 +1070,15 @@
       { label: "Fetching the posted review", state: "active" },
     ]);
     setProgress("Pipeline green — reading the review from the PR…", 92);
-    const [comments, reviews] = await Promise.all([
+    const settled = await Promise.allSettled([
       gh("GET", `/repos/${slug}/issues/${pr}/comments?per_page=100`),
       gh("GET", `/repos/${slug}/pulls/${pr}/reviews?per_page=100`),
     ]);
+    if (settled.every((entry) => entry.status === "rejected")) {
+      throw new Error((settled[0].reason && settled[0].reason.message) || "couldn't fetch PR comments");
+    }
+    const comments = settled[0].status === "fulfilled" ? settled[0].value : [];
+    const reviews = settled[1].status === "fulfilled" ? settled[1].value : [];
     const since = Date.parse(run.created_at) - 120000;
     const candidates = [
       ...(comments || []).map((c) => ({ body: c.body, at: c.created_at, url: c.html_url, user: (c.user || {}).login || "" })),
@@ -998,7 +1086,8 @@
     ]
       .filter((c) => c.body && /pixelproof|pixel change|proof requests|proof ·/i.test(c.body))
       .filter((c) => !c.at || Date.parse(c.at) >= since)
-      .sort((a, b) => (Date.parse(b.at || 0) - Date.parse(a.at || 0)) || (b.user.includes("bot") ? 1 : 0));
+      .sort((a, b) => (Date.parse(b.at || 0) - Date.parse(a.at || 0))
+        || ((a.user.includes("bot") ? 0 : 1) - (b.user.includes("bot") ? 0 : 1)));
     const comment = candidates.find((c) => c.user === "github-actions[bot]") || candidates[0];
     if (!comment) {
       setSteps([{ label: "Run succeeded but no review was found on the PR", state: "error" }]);
@@ -1249,15 +1338,16 @@
       ? `<details class="live-praise"><summary>👍 What's good</summary><ul>${parsed.praise.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></details>`
       : "";
 
-    const imgsHtml = parsed.pairs.length
-      ? `<h4>Visual evidence <span class="live-count">${parsed.pairs.length} viewports</span></h4>
-         <div class="live-imgs">${parsed.pairs
+    const shownPairs = parsed.pairs.filter((pair) => pair.base || pair.head);
+    const imgsHtml = shownPairs.length
+      ? `<h4>Visual evidence <span class="live-count">${shownPairs.length} viewports</span></h4>
+         <div class="live-imgs">${shownPairs
            .map(
              (pair, i) => `<figure>
                <figcaption><span>BASE</span><span>HEAD</span></figcaption>
                <div class="pair">
-                 <img src="${esc(pair.base)}" alt="Base screenshot" loading="lazy" />
-                 <img src="${esc(pair.head)}" alt="Head screenshot" loading="lazy" />
+                 ${pair.base ? `<img src="${esc(pair.base)}" alt="Base screenshot" loading="lazy" />` : ""}
+                 ${pair.head ? `<img src="${esc(pair.head)}" alt="Head screenshot" loading="lazy" />` : ""}
                </div>
                <div class="pair-stats">${esc(parsed.visuals[i] || parsed.visuals[0] || "")}</div>
              </figure>`

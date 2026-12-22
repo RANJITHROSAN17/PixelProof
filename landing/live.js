@@ -762,6 +762,39 @@
     const rerun = $("#fixRerunBtn");
     if (rerun) rerun.addEventListener("click", () => startFromUrl());
     toast("Run failed — fix suggestions shown", "error");
+    // Best-effort: pull the failing step's real error line from the
+    // Actions log and pin it to the top of the card. Never blocks.
+    void enrichFixCardWithLog(slug, run, copy);
+  }
+
+  // Fetch the failing job's log and append its last error-ish line.
+  // Any failure (no token, CORS, empty log) leaves the card as-is.
+  async function enrichFixCardWithLog(slug, run, copy) {
+    try {
+      if (!token.get()) return;
+      const jobs = await gh("GET", `/repos/${slug}/actions/runs/${run.id}/jobs`);
+      const job = (jobs.jobs || []).find((j) => j.conclusion === "failure") || (jobs.jobs || [])[0];
+      if (!job) return;
+      const res = await fetch(`https://api.github.com/repos/${slug}/actions/jobs/${job.id}/logs`, {
+        headers: { Authorization: `Bearer ${token.get()}` },
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) return;
+      const tail = (await res.text()).slice(-200_000);
+      const hit = tail.split("\n").reverse().find((line) => {
+        const t = line.trim();
+        return t.length > 8 && /traceback|error|exception|401|403|429|500|502|503|timeout|connection|runtimeerror|valueerror|keyerror|filenotfound|exit code/i.test(t);
+      });
+      if (!hit) return;
+      const card = copy.nextElementSibling;
+      if (!card || !card.classList.contains("fix-card")) return;
+      const ul = card.querySelector("ul");
+      if (!ul) return;
+      const li = document.createElement("li");
+      li.className = "log-error";
+      li.innerHTML = `<b>From the Actions log:</b> ${esc(hit.trim().slice(0, 240))}`;
+      ul.prepend(li);
+    } catch (_) { /* card already explains itself */ }
   }
 
   // ── setup wizard for repos without the workflow ────────────────────

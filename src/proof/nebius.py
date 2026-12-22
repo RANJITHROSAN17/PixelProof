@@ -133,7 +133,10 @@ class NebiusClient:
         messages = [{"role": "user", "content": content}]
         started = time.perf_counter()
 
-        # JSON mode first; fall back gracefully if the endpoint rejects it.
+        # JSON mode first; fall back to plain mode only when the endpoint
+        # rejects the format or the failure is transient. Auth/client
+        # errors fail fast with an actionable message — a bad key must
+        # never be retried as if it were a format quirk.
         try:
             resp = self.client.chat.completions.create(
                 model=self.model,
@@ -142,7 +145,22 @@ class NebiusClient:
                 temperature=0,
                 response_format={"type": "json_object"},
             )
-        except Exception:
+        except Exception as first_err:
+            status = getattr(first_err, "status_code", None)
+            detail = str(first_err).lower()
+            if status in (401, 403):
+                raise RuntimeError(
+                    f"Nebius rejected the API key (HTTP {status}). "
+                    "The NEBIUS_API_KEY secret is wrong, expired, or revoked — "
+                    "re-set it under Settings → Secrets and variables → Actions."
+                ) from first_err
+            if status is not None and 400 <= status < 500 and not any(
+                needle in detail
+                for needle in ("response_format", "json_object", "unsupported")
+            ):
+                raise RuntimeError(
+                    f"Nebius request failed (HTTP {status}): {first_err}"
+                ) from first_err
             resp = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,

@@ -149,7 +149,7 @@
             </div>
           </div>
           <div class="repo-act">
-            <button class="btn secondary" data-prs="${i}">Review a PR</button>
+            <button class="btn primary" data-prs="${i}">Review a PR</button>
             <a class="btn secondary" href="https://github.com/${esc(name)}" target="_blank" rel="noopener">Open ↗</a>
           </div>
         </div>`;

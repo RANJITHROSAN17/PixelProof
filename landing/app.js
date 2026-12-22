@@ -18,6 +18,27 @@
   }
   $$("[data-toast]").forEach((el) => el.addEventListener("click", () => toast(el.dataset.toast)));
 
+  // ── Theme (light / dark, persisted; default follows the OS) ─────
+  const themeBtn = $("#themeBtn");
+  function applyTheme(theme, { persist = true } = {}) {
+    document.documentElement.dataset.theme = theme;
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-pressed", String(theme === "dark"));
+      themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      themeBtn.title = `Theme: ${theme}`;
+      themeBtn.querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#0e1218" : "#f3f5f8";
+    if (persist) { try { localStorage.setItem("pixelproof.theme", theme); } catch (_) {} }
+  }
+  if (themeBtn) {
+    applyTheme(document.documentElement.dataset.theme || "light", { persist: false });
+    themeBtn.addEventListener("click", () =>
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  }
+  window.__proofTheme = { apply: applyTheme };
+
   // Sidebar drawer
   const sidebar = $("#sidebar");
   const scrim = $("#sidebarScrim");

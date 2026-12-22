@@ -702,11 +702,19 @@
   }
 
   const KNOWN_RUN_FIXES = [
+    { match: /check secret availability/i, title: "The secret check failed",
+      fixes: [
+        "NEBIUS_API_KEY is missing or unreadable in this repo — set it under Settings → Secrets and variables → Actions.",
+        "Copy fix: gh secret set NEBIUS_API_KEY --repo OWNER/REPO  (paste the key at the prompt)",
+        "Fork PRs don't receive repository secrets — re-run manually via Actions → Run workflow against the PR.",
+      ] },
     { match: /run pixelproof review/i, title: "The review step failed",
       fixes: [
-        "Most common cause: NEBIUS_API_KEY missing or wrong — set it under Settings → Secrets and variables → Actions.",
+        "The secret was found (the guard passed), so this is the model call or pipeline itself — not a missing key.",
+        "Most often a wrong or expired key value — Nebius returns 401. Re-set NEBIUS_API_KEY under Settings → Secrets and variables → Actions.",
         "Copy fix: gh secret set NEBIUS_API_KEY --repo OWNER/REPO  (paste the key at the prompt)",
-        "Model/network errors are usually transient — hit Re-run.",
+        "Nebius outages and network errors are usually transient — hit Re-run.",
+        "Otherwise open the Actions log: the failing line is at the bottom of the Run PixelProof review step.",
       ] },
     { match: /install playwright browser/i, title: "Browser install failed",
       fixes: ["Runner network hiccup — hit Re-run.", "If it persists, re-run from the Actions tab (a different runner)."] },

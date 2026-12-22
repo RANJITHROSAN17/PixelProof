@@ -696,7 +696,12 @@
       try {
         const res = await fetch("https://raw.githubusercontent.com/RANJITHROSAN17/PixelProof/main/.github/workflows/proof.yml", { signal: AbortSignal.timeout(15_000) });
         if (!res.ok) throw new Error(`couldn't fetch proof.yml (${res.status})`);
-        const content = btoa(await res.text());
+        // proof.yml carries non-Latin1 text (—, ⏭️, ·); plain btoa() throws on it,
+        // and the contents API expects base64 of the UTF-8 bytes anyway.
+        const bytes = new TextEncoder().encode(await res.text());
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+        const content = btoa(bin);
         await gh("PUT", `/repos/${slug}/contents/.github/workflows/pixelproof.yml`, {
           message: "Install PixelProof review workflow",
           content,

@@ -4,6 +4,7 @@ Covers: connect flow, dispatch+poll orchestration, real-review parsing/render,
 decision posting, and the not-connected guard. Uses the genuine review body
 captured from run 50664957566 as the fixture.
 """
+import base64
 import json
 import subprocess
 import sys
@@ -40,7 +41,7 @@ def run():
             page = ctx.new_page()
 
             state = {"polls": 0, "posted": [], "dispatched": 0, "token_seen": None,
-                     "fail_mode": False, "installed": None}
+                     "fail_mode": False, "installed": None, "installed_b64": None}
 
             def handle(route, request):
                 url = request.url
@@ -83,6 +84,10 @@ def run():
                     ok({"secrets": [{"name": "TAVILY_API_KEY"}]})
                 elif "/tester/no-workflow/" in path and method == "PUT" and "/contents/" in path:
                     state["installed"] = path
+                    try:
+                        state["installed_b64"] = json.loads(request.post_data or "{}").get("content")
+                    except Exception:
+                        state["installed_b64"] = None
                     ok({"content": {"sha": "abc123"}}, 201)
                 elif method == "GET" and path == "/repos/tester/no-workflow":
                     ok({"default_branch": "main"})
@@ -182,7 +187,9 @@ def run():
                 "https://raw.githubusercontent.com/**",
                 lambda route: route.fulfill(
                     status=200, content_type="text/plain",
-                    body="name: PixelProof review\non: workflow_dispatch\n",
+                    body="# PixelProof — runs on any repo\n"
+                         "# skip note: ⏭️ secrets unavailable · green on purpose\n"
+                         "name: PixelProof review\non: workflow_dispatch\n",
                 ),
             )
 
@@ -311,6 +318,9 @@ def run():
             check("E7 workflow file installed via contents API",
                   state["installed"] is not None and "pixelproof.yml" in state["installed"],
                   str(state["installed"]))
+            decoded = base64.b64decode(state["installed_b64"] or "").decode("utf-8", "replace")
+            check("E7b install body keeps non-ASCII (UTF-8 round-trip)",
+                  "\u2014" in decoded and "\u23ed" in decoded, decoded[:80])
             check("E8 install status green", "\u2713" in page.inner_text("#wfStatus"),
                   page.inner_text("#wfStatus"))
 

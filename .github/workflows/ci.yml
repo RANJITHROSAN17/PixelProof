@@ -49,7 +49,7 @@ jobs:
       - name: Landing views (53 checks)
         run: python scripts/check_views.py
 
-      - name: Landing UI flows (74 checks)
+      - name: Landing UI flows (75 checks)
         run: python scripts/check_ui.py
 
       - name: Full option audit (48 checks)

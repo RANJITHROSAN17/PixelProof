@@ -9,7 +9,8 @@
   function toast(message) {
     const node = document.createElement("div");
     node.className = "toast";
-    node.innerHTML = `<i><svg><use href="#i-check"/></svg></i><span>${message}</span>`;
+    const safe = String(message ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    node.innerHTML = `<i><svg><use href="#i-check"/></svg></i><span>${safe}</span>`;
     toastRegion.appendChild(node);
     window.setTimeout(() => {
       node.classList.add("out");
@@ -142,16 +143,23 @@
   // ── Command menu ─────────────────────────────────────────────────
   const commandModal = $("#commandModal");
   const commandInput = $("#commandInput");
+  let commandReturnFocus = null;
   function openCommand() {
+    commandReturnFocus = document.activeElement;
     commandModal.hidden = false;
     document.body.style.overflow = "hidden";
-    window.setTimeout(() => commandInput.focus(), 30);
+    window.setTimeout(() => { commandInput.focus(); focusCommand(0); }, 30);
   }
   function closeCommand() {
     commandModal.hidden = true;
     commandInput.value = "";
     filterCommands("");
+    $$(".command-body button.focused").forEach((b) => b.classList.remove("focused"));
     document.body.style.overflow = "";
+    if (commandReturnFocus && document.contains(commandReturnFocus)) {
+      commandReturnFocus.focus();
+      commandReturnFocus = null;
+    }
   }
   $("#commandTrigger").addEventListener("click", openCommand);
   commandModal.addEventListener("click", (event) => { if (event.target === commandModal) closeCommand(); });
@@ -161,7 +169,28 @@
       item.hidden = term && !item.textContent.toLowerCase().includes(term);
     });
   }
-  commandInput.addEventListener("input", () => filterCommands(commandInput.value));
+  commandInput.addEventListener("input", () => { filterCommands(commandInput.value); focusCommand(0); });
+  // Keyboard navigation (footer promises ↑↓ / ↵): arrows move the
+  // highlight among *visible* commands, Enter runs it.
+  const visibleCommands = () => $$(".command-body button").filter((b) => !b.hidden);
+  function focusCommand(index) {
+    const items = visibleCommands();
+    if (!items.length) return;
+    const target = items[Math.max(0, Math.min(items.length - 1, index))];
+    items.forEach((b) => b.classList.toggle("focused", b === target));
+    target.focus();
+  }
+  commandInput.addEventListener("keydown", (event) => {
+    const items = visibleCommands();
+    const current = items.findIndex((b) => b.classList.contains("focused"));
+    if (event.key === "ArrowDown") { event.preventDefault(); focusCommand(current < 0 ? 0 : (current + 1) % items.length); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); focusCommand(current <= 0 ? items.length - 1 : current - 1); }
+    else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = items.find((b) => b.classList.contains("focused")) || items[0];
+      if (target) target.click();
+    }
+  });
   $$("[data-command]").forEach((button) => button.addEventListener("click", () => {
     const command = button.dataset.command;
     closeCommand();
